@@ -110,6 +110,7 @@ const pricingPlans = [
     name: 'Gratis',
     monthlyPrice: 'Rp 0',
     annualPrice: 'Rp 0',
+    originalPrice: null as string | null,
     period: '/bulan',
     popular: false,
     ctaText: 'Mulai Gratis',
@@ -117,7 +118,7 @@ const pricingPlans = [
     features: [
       '5 invoice / bulan',
       '10 klien terdaftar',
-      'Unduh invoice PDF instan',
+      'Unduh invoice PDF',
       'Dashboard ringkasan dasar',
       '1 akun pengguna',
     ],
@@ -125,12 +126,13 @@ const pricingPlans = [
   {
     id: 'pro',
     name: 'Pro',
-    monthlyPrice: 'Rp 99.000',
-    annualPrice: 'Rp 69.000',
+    monthlyPrice: 'Rp 55.000',
+    annualPrice: 'Rp 38.500',
+    originalPrice: 'Rp 99.000',
     period: '/bulan',
     popular: true,
-    badge: 'Paling Populer',
-    ctaText: 'Coba Pro Gratis 14 Hari',
+    badge: 'Promo Terpopuler',
+    ctaText: 'Pilih Paket Pro',
     ctaHref: 'https://invoicerapi.synbarra.com/register?plan=pro',
     features: [
       '100 invoice / bulan',
@@ -145,8 +147,9 @@ const pricingPlans = [
   {
     id: 'bisnis',
     name: 'Bisnis',
-    monthlyPrice: 'Rp 199.000',
-    annualPrice: 'Rp 139.000',
+    monthlyPrice: 'Rp 119.000',
+    annualPrice: 'Rp 83.300',
+    originalPrice: 'Rp 199.000',
     period: '/bulan',
     popular: false,
     ctaText: 'Pilih Paket Bisnis',
@@ -155,8 +158,8 @@ const pricingPlans = [
       '500 invoice / bulan',
       '5 akun pengguna (Owner, Admin, Staff)',
       'Laporan analitik lanjutan & ekspor CSV',
-      'Pengingat terjadwal via Email & WA',
-      'Dukungan prioritas tim Synbarra',
+      'Pengingat terjadwal via email & WA',
+      'Dukungan prioritas dari tim Synbarra',
       'Audit log transaksi finansial',
     ],
   },
@@ -418,7 +421,11 @@ const consultWaUrl = `https://wa.me/${BRAND.contact.whatsapp}?text=${encodeURICo
 
             <div>
               <h3 class="text-xl font-bold text-slate-900">{{ plan.name }}</h3>
-              <div class="mt-4 flex items-baseline gap-1">
+              <div v-if="plan.originalPrice && !isAnnual" class="mt-3 flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-400 line-through">{{ plan.originalPrice }}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">Harga Promo</span>
+              </div>
+              <div class="mt-2 flex items-baseline gap-1">
                 <span class="text-3xl font-extrabold text-slate-900">
                   {{ isAnnual ? plan.annualPrice : plan.monthlyPrice }}
                 </span>
