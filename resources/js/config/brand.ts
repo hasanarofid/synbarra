@@ -172,10 +172,10 @@ export const BRAND = {
   // Kontak & Media Sosial (Sesuai Postingan 09)
   contact: {
     email: 'synbarr.techno@gmail.com',
-    whatsapp: '6288804958476',
-    whatsappRaw: '088804958476',
-    whatsappDisplay: '0888-0495-8476',
-    whatsappUrl: 'https://wa.me/6288804958476?text=Halo%20Synbarra%20Technologies,%20saya%20ingin%20konsultasi%20pengembangan%20sistem%20/%20aplikasi.',
+    whatsapp: '628814959247',
+    whatsappRaw: '08814959247',
+    whatsappDisplay: '0881-4959-247',
+    whatsappUrl: 'https://wa.me/628814959247?text=Halo%20Synbarra%20Technologies,%20saya%20ingin%20konsultasi%20pengembangan%20sistem%20/%20aplikasi.',
     instagram: '@synbarra.technologies',
     instagramUrl: 'https://instagram.com/synbarra.technologies',
     location: 'Indonesia',

@@ -8,7 +8,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  phoneNumber: '6288804958476',
+  phoneNumber: '628814959247',
   defaultMessage: 'Halo Synbarra Technologies, saya ingin konsultasi pengembangan sistem / aplikasi.',
 });
 

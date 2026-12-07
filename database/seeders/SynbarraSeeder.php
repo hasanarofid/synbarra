@@ -42,7 +42,7 @@ class SynbarraSeeder extends Seeder
                 ['key' => 'brand_tagline', 'value' => 'Engineering the Digital Future.', 'type' => 'text'],
                 ['key' => 'brand_domain', 'value' => 'synbarra.com', 'type' => 'url'],
                 ['key' => 'brand_email', 'value' => 'synbarr.techno@gmail.com', 'type' => 'text'],
-                ['key' => 'brand_whatsapp', 'value' => '6288804958476', 'type' => 'text'],
+                ['key' => 'brand_whatsapp', 'value' => '628814959247', 'type' => 'text'],
                 ['key' => 'brand_description', 'value' => 'SYNBARRA TECHNOLOGIES adalah penyedia solusi teknologi digital yang membantu bisnis dan organisasi mengembangkan sistem, website, serta aplikasi sesuai kebutuhan. Kami berfokus pada pengembangan teknologi yang praktis, efisien, dan dapat mendukung pertumbuhan bisnis.', 'type' => 'textarea'],
                 ['key' => 'color_primary', 'value' => '#01232B', 'type' => 'text'],
                 ['key' => 'color_primary_deep', 'value' => '#011E26', 'type' => 'text'],

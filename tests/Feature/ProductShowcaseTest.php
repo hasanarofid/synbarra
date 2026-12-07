@@ -32,7 +32,7 @@ class ProductShowcaseTest extends TestCase
         $tenant = Tenant::create([
             'name' => 'Synbarra Technologies',
             'slug' => 'synbarra-store',
-            'phone_whatsapp' => '6288804958476',
+            'phone_whatsapp' => '628814959247',
             'email' => 'synbarr.techno@gmail.com',
             'address' => 'Indonesia',
             'is_active' => true,

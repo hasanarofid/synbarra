@@ -20,7 +20,7 @@ class DigitalProductSeeder extends Seeder
             ['slug' => 'synbarra-technologies'],
             [
                 'name' => 'Synbarra Technologies',
-                'phone_whatsapp' => '6288804958476',
+                'phone_whatsapp' => '628814959247',
                 'email' => 'synbarr.techno@gmail.com',
                 'address' => 'Indonesia',
                 'is_active' => true,

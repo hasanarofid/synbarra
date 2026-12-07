@@ -242,7 +242,7 @@ class SynbarraController extends Controller
             '## Identitas Resmi',
             '- Website: https://synbarra.com',
             '- Produk Unggulan SaaS: Synbarra InvoiceRapi (https://invoicerapi.synbarra.com/)',
-            '- WhatsApp: https://wa.me/6288804958476',
+            '- WhatsApp: https://wa.me/628814959247',
             '- Email: synbarr.techno@gmail.com',
             '- Instagram: https://instagram.com/synbarra.technologies',
             '',

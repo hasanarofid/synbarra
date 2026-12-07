@@ -141,7 +141,7 @@
                 'logo' => 'https://synbarra.com/images/logo/synbarra-full.png',
                 'image' => $seoImage,
                 'description' => $defaultDescription,
-                'telephone' => '+6288804958476',
+                'telephone' => '+628814959247',
                 'priceRange' => '$$',
                 'address' => [
                     '@type' => 'PostalAddress',
