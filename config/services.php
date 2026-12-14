@@ -40,4 +40,16 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-flash-latest'),
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'allowed_client_ids' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GOOGLE_OAUTH_CLIENT_IDS', env('GOOGLE_CLIENT_ID', '')))
+        ))),
+        'superadmin_emails' => array_values(array_filter(array_map(
+            static fn (string $email): string => strtolower(trim($email)),
+            explode(',', (string) env('SUPERADMIN_GOOGLE_EMAILS', 'hasanarofid@gmail.com'))
+        ))),
+    ],
+
 ];
