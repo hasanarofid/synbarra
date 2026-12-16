@@ -33,6 +33,7 @@ const navigation = [
   { name: 'Katalog Produk', href: route('admin.products.index'), icon: ShoppingBag, current: route().current('admin.products.*') },
   { name: 'Pesanan Masuk (OMS)', href: route('admin.orders.index'), icon: ShoppingCart, current: route().current('admin.orders.*') },
   { name: 'GEO & SEO Trafik', href: route('admin.seo-geo.index'), icon: BarChart3, current: route().current('admin.seo-geo.*') },
+  { name: 'Synbarra Speak CMS', href: route('admin.english-coach.index'), icon: ListTodo, current: route().current('admin.english-coach.*') },
   { name: 'Pengaturan Toko', href: route('admin.settings.index'), icon: SettingsIcon, current: route().current('admin.settings.*') },
 ];
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EnglishCoachAdminController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\OrderManagerController;
 use App\Http\Controllers\Admin\ProductManagerController;
@@ -75,6 +76,11 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     // GEO & SEO Traffic Analytics
     Route::get('/seo-geo', [SeoGeoController::class, 'index'])->name('seo-geo.index');
     Route::post('/seo-geo/config', [SeoGeoController::class, 'updateConfig'])->name('seo-geo.config');
+
+    // Synbarra Speak (English Coach CMS)
+    Route::get('/english-coach', [EnglishCoachAdminController::class, 'index'])->name('english-coach.index');
+    Route::post('/english-coach/lessons', [EnglishCoachAdminController::class, 'storeLesson'])->name('english-coach.lessons.store');
+    Route::patch('/english-coach/lessons/{lesson}/toggle', [EnglishCoachAdminController::class, 'toggleLessonStatus'])->name('english-coach.lessons.toggle');
 
     // Settings
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');

@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AuthApiController;
+use App\Http\Controllers\Api\EnglishCoach\AssessmentController;
+use App\Http\Controllers\Api\EnglishCoach\CurriculumController;
+use App\Http\Controllers\Api\EnglishCoach\DashboardController as EnglishCoachDashboardController;
+use App\Http\Controllers\Api\EnglishCoach\LearningPathController;
 use App\Http\Controllers\Api\EnglishCoach\ProfileController as EnglishCoachProfileController;
 use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\StorefrontController;
@@ -29,10 +33,28 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthApiController::class, 'logout']);
 
         Route::prefix('english-coach')->group(function () {
+            Route::get('/dashboard', [EnglishCoachDashboardController::class, 'index']);
             Route::get('/profile', [EnglishCoachProfileController::class, 'show']);
             Route::put('/profile', [EnglishCoachProfileController::class, 'update']);
             Route::get('/onboarding', [EnglishCoachProfileController::class, 'onboarding']);
             Route::post('/onboarding/complete', [EnglishCoachProfileController::class, 'completeOnboarding']);
+
+            // Placement Assessment (5 Modules -> 4 Skill Levels)
+            Route::post('/assessments', [AssessmentController::class, 'start']);
+            Route::post('/assessments/{assessment}/answers', [AssessmentController::class, 'submitAnswer']);
+            Route::post('/assessments/{assessment}/complete', [AssessmentController::class, 'complete']);
+            Route::get('/assessments/latest', [AssessmentController::class, 'latest']);
+
+            // Personalized Learning Path Engine
+            Route::get('/learning-path', [LearningPathController::class, 'index']);
+            Route::post('/learning-path/recompute', [LearningPathController::class, 'recompute']);
+            Route::post('/learning-path/{learningPath}/dismiss', [LearningPathController::class, 'dismiss']);
+
+            // 5-Track Curriculum & Business Chat Practice
+            Route::get('/tracks', [CurriculumController::class, 'tracks']);
+            Route::get('/tracks/{slug}/lessons', [CurriculumController::class, 'trackLessons']);
+            Route::get('/lessons/{lesson}', [CurriculumController::class, 'showLesson']);
+            Route::post('/lessons/{lesson}/submit-chat', [CurriculumController::class, 'submitChat']);
         });
 
         Route::post('/products', [ProductApiController::class, 'store']);
