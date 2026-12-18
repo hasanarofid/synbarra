@@ -23,7 +23,7 @@ class ProfileController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'english_level' => 'sometimes|string|in:beginner,intermediate,advanced',
+            'english_level' => 'sometimes|string|in:beginner,elementary,intermediate,upper_intermediate,advanced',
             'learning_goal' => 'sometimes|string|in:client_meetings,remote_interviews,professional_communication,daily_conversation',
             'daily_target_minutes' => 'sometimes|integer|in:10,15,20,30,45',
             'feedback_language' => 'sometimes|string|in:id,en',
@@ -55,10 +55,10 @@ class ProfileController extends Controller
     public function completeOnboarding(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'english_level' => 'required|string|in:beginner,intermediate,advanced',
-            'learning_goal' => 'nullable|string|in:client_meetings,remote_interviews,professional_communication,daily_conversation',
-            'daily_target_minutes' => 'nullable|integer|in:10,15,20,30,45',
-            'feedback_language' => 'nullable|string|in:id,en',
+            'english_level' => 'required|string|in:beginner,elementary,intermediate,upper_intermediate,advanced',
+            'learning_goal' => 'sometimes|required|string|in:client_meetings,remote_interviews,professional_communication,daily_conversation',
+            'daily_target_minutes' => 'sometimes|required|integer|in:10,15,20,30,45',
+            'feedback_language' => 'sometimes|required|string|in:id,en',
             'preferred_accent' => 'nullable|string|in:American English,British English,Australian English',
         ]);
 

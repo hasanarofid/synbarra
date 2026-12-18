@@ -58,6 +58,14 @@ Auth endpoints may follow existing Synbarra auth conventions rather than being n
 - Do not store Google service-account secrets in the mobile app.
 - Add rate limiting and security logging without logging raw tokens.
 
+### Stage 1 operating policy
+
+- Set `GOOGLE_OAUTH_CLIENT_IDS` to the comma-separated trusted token audiences. Include the Web OAuth client ID used by the mobile build. If that variable is unset, `GOOGLE_CLIENT_ID` is the fallback. Rebuild Laravel config cache after changing it.
+- Laravel needs HTTPS access to `www.googleapis.com` for Google's signing certificates and the PHP OpenSSL extension. The app token exchange does not send the user JWT to the certificate endpoint.
+- Login resolves an already-linked Google `sub`, not a matching email. A new identity with an unused email creates a `learner`. An email already used by an unlinked account returns `409`; existing users keep their original sign-in method. There is no self-service link/unlink in this stage. Do not attach an identity without proving ownership of both accounts, or remove it when it is the only login method.
+- Google sign-in does not assign admin roles. Before rollout, review historically auto-linked accounts and any pre-existing grants from the former email allowlist. Existing links and roles are not rewritten by this change.
+- New mobile Sanctum tokens expire after 30 days, expose `expires_at`, and are revoked individually at logout. There is no refresh token: after expiry the user signs in again. Older tokens are not retroactively changed. Existing storefront API login is unchanged.
+
 ## Firebase Cloud Messaging
 
 - Use Firebase Admin SDK or approved server-side FCM integration.

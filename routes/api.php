@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\EnglishCoach\ProfileController as EnglishCoachProfi
 use App\Http\Controllers\Api\ProductApiController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 Route::prefix('v1')->group(function () {
     // Auth endpoints
@@ -57,8 +58,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/lessons/{lesson}/submit-chat', [CurriculumController::class, 'submitChat']);
         });
 
-        Route::post('/products', [ProductApiController::class, 'store']);
-        Route::put('/products/{id}', [ProductApiController::class, 'update']);
-        Route::delete('/products/{id}', [ProductApiController::class, 'destroy']);
+        Route::middleware(CheckAbilities::class . ':products:write')->group(function () {
+            Route::post('/products', [ProductApiController::class, 'store']);
+            Route::put('/products/{id}', [ProductApiController::class, 'update']);
+            Route::delete('/products/{id}', [ProductApiController::class, 'destroy']);
+        });
     });
 });
