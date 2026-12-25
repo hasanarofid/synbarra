@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ContactInquiryMail;
 use App\Models\Lead;
 use App\Models\Post;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Log;
@@ -188,7 +189,6 @@ class SynbarraController extends Controller
         $staticPages = [
             ['loc' => $baseUrl . '/', 'priority' => '1.0', 'changefreq' => 'weekly'],
             ['loc' => $baseUrl . '/produk', 'priority' => '0.9', 'changefreq' => 'weekly'],
-            ['loc' => $baseUrl . '/produk/invoicerapi', 'priority' => '0.9', 'changefreq' => 'weekly'],
             ['loc' => $baseUrl . '/artikel', 'priority' => '0.9', 'changefreq' => 'daily'],
             ['loc' => $baseUrl . '/services', 'priority' => '0.9', 'changefreq' => 'weekly'],
             ['loc' => $baseUrl . '/portofolio', 'priority' => '0.9', 'changefreq' => 'weekly'],
@@ -208,6 +208,17 @@ class SynbarraController extends Controller
             $xml .= "    <lastmod>{$today}</lastmod>\n";
             $xml .= "    <changefreq>{$page['changefreq']}</changefreq>\n";
             $xml .= "    <priority>{$page['priority']}</priority>\n";
+            $xml .= "  </url>\n";
+        }
+
+        $products = Product::published()->orderBy('order')->get(['slug', 'updated_at']);
+        foreach ($products as $product) {
+            $lastmod = $product->updated_at?->format('Y-m-d') ?? $today;
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$baseUrl}/produk/{$product->slug}</loc>\n";
+            $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            $xml .= "    <changefreq>weekly</changefreq>\n";
+            $xml .= "    <priority>0.9</priority>\n";
             $xml .= "  </url>\n";
         }
 
@@ -233,7 +244,8 @@ class SynbarraController extends Controller
      */
     public function llmsTxt(): HttpResponse
     {
-        $posts = Post::published()->latest()->take(10)->get(['title', 'slug', 'excerpt']);
+        $posts = Post::published()->latest()->take(15)->get(['title', 'slug', 'excerpt']);
+        $products = Product::published()->orderBy('order')->get(['name', 'slug', 'short_description']);
 
         $lines = [
             '# Synbarra Technologies',
@@ -241,22 +253,33 @@ class SynbarraController extends Controller
             '',
             '## Identitas Resmi',
             '- Website: https://synbarra.com',
+            '- Sitemap XML: https://synbarra.com/sitemap.xml',
             '- Produk Unggulan SaaS: Synbarra InvoiceRapi (https://invoicerapi.synbarra.com/)',
             '- WhatsApp: https://wa.me/628814959247',
             '- Email: synbarr.techno@gmail.com',
             '- Instagram: https://instagram.com/synbarra.technologies',
             '',
             '## Produk Resmi',
-            '- [Synbarra InvoiceRapi — Buat Invoice Online Rapi](https://invoicerapi.synbarra.com/): Aplikasi SaaS buat invoice online gratis & resmi untuk bisnis jasa di Indonesia (WO, Fotografer, MUA, Katering, EO, Kontraktor, Freelancer). Fitur lengkap: buat invoice dalam 1 menit, DP & multi-termin, pajak PPN 11% & PPh 21/23 otomatis, logo & rekening bank usaha, serta unduh PDF A4 1 halaman siap kirim via WhatsApp. Paket Gratis permanen, Trial Pro 14 hari, & Promo Pro Rp 55.000/bulan. Info produk: https://synbarra.com/produk/invoicerapi.',
+            '- [Synbarra InvoiceRapi — Buat Invoice Online Rapi](https://invoicerapi.synbarra.com/): Aplikasi SaaS buat invoice online gratis & resmi untuk bisnis jasa di Indonesia (WO, Fotografer, MUA, Katering, EO, Kontraktor, Freelancer). Fitur lengkap: buat invoice dalam 1 menit, DP & multi-termin, pajak PPN 11% & PPh 21/23 otomatis, logo & rekening bank usaha, serta unduh PDF A4 1 halaman siap kirim via WhatsApp. Info produk: https://synbarra.com/produk/invoicerapi.',
             '- [Katalog Produk Synbarra](https://synbarra.com/produk): Koleksi software siap pakai, SaaS, dan starter kit developer.',
+        ];
+
+        foreach ($products as $product) {
+            if ($product->slug !== 'invoicerapi') {
+                $desc = str_replace(["\r", "\n"], ' ', (string) $product->short_description);
+                $lines[] = "- [{$product->name}](https://synbarra.com/produk/{$product->slug}): {$desc}";
+            }
+        }
+
+        $lines = array_merge($lines, [
             '',
             '## Layanan Utama',
             '- [Layanan Pengembangan Sistem](https://synbarra.com/services): Website Company Profile, Aplikasi Mobile (Flutter/Native), Sistem Bisnis / ERP, CRM, HRIS & Payroll, Integrasi API, UI/UX Design, dan Maintenance.',
             '- [Portofolio Proyek](https://synbarra.com/portofolio): Rekam jejak sistem enterprise & platform digital.',
             '- [Metodologi Kerja](https://synbarra.com/approach): 4 tahap (Analisis, Perancangan, Pengembangan, Implementasi & Support).',
             '',
-            '## Artikel & Wawasan Terbaru',
-        ];
+            '## Artikel & Wawasan Terbaru ([Lihat Semua Artikel](https://synbarra.com/artikel))',
+        ]);
 
         foreach ($posts as $post) {
             $lines[] = "- [{$post->title}](https://synbarra.com/artikel/{$post->slug}): " . str_replace(["\r", "\n"], ' ', (string) $post->excerpt);
