@@ -34,6 +34,8 @@ Route::get('/blog/{slug}', fn (string $slug) => redirect()->route('articles.show
 Route::get('/approach', [SynbarraController::class, 'approach'])->name('approach');
 Route::get('/portofolio', [SynbarraController::class, 'portfolio'])->name('portfolio');
 Route::get('/portfolio', fn () => redirect()->route('portfolio', [], 301));
+Route::get('/hasan-arofid', [SynbarraController::class, 'hasanPortfolio'])->name('hasan.portfolio');
+Route::get('/hasan-arofid/resume', [SynbarraController::class, 'hasanResume'])->name('hasan.resume');
 Route::get('/contact', [SynbarraController::class, 'contact'])->name('contact');
 Route::post('/contact', [SynbarraController::class, 'submitContact'])->name('contact.submit');
 Route::get('/sitemap.xml', [SynbarraController::class, 'sitemap'])->name('sitemap');

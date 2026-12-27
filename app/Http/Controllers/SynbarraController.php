@@ -111,6 +111,40 @@ class SynbarraController extends Controller
     }
 
     /**
+     * Independent International Senior Full-Stack Engineer Portfolio: Akhmad Hasan Arofid.
+     */
+    public function hasanPortfolio(): Response
+    {
+        $meta = [
+            'title' => 'Akhmad Hasan Arofid — Senior Full-Stack Engineer',
+            'description' => 'Senior Full-Stack Engineer with 7+ years of professional experience building scalable web applications, SaaS platforms, RESTful APIs, mobile applications (React Native), and business-critical systems.',
+            'keywords' => 'Akhmad Hasan Arofid, Senior Full-Stack Engineer, Laravel, Vue.js, React, React Native, Node.js, Remote Software Engineer Indonesia, SaaS Architect',
+            'og_image' => 'images/posts/Synbarra_Post_01.png',
+            'type' => 'profile',
+        ];
+
+        return Inertia::render('HasanPortfolio', [
+            'meta' => $meta,
+        ])->withViewData(['meta' => $meta]);
+    }
+
+    /**
+     * ATS-friendly printable Resume view for Akhmad Hasan Arofid.
+     */
+    public function hasanResume(): Response
+    {
+        $meta = [
+            'title' => 'Resume — Akhmad Hasan Arofid | Senior Full-Stack Engineer',
+            'description' => 'Curriculum Vitae & Engineering Resume of Akhmad Hasan Arofid, Senior Full-Stack Engineer based in Surabaya, Indonesia.',
+            'type' => 'profile',
+        ];
+
+        return Inertia::render('HasanResume', [
+            'meta' => $meta,
+        ])->withViewData(['meta' => $meta]);
+    }
+
+    /**
      * Contact: Inquiries and project discussion.
      */
     public function contact(): Response
@@ -195,6 +229,7 @@ class SynbarraController extends Controller
             ['loc' => $baseUrl . '/approach', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['loc' => $baseUrl . '/about', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['loc' => $baseUrl . '/contact', 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => $baseUrl . '/hasan-arofid', 'priority' => '0.9', 'changefreq' => 'monthly'],
         ];
 
         $today = now()->format('Y-m-d');
