@@ -133,24 +133,49 @@
         <meta name="twitter:image" content="{{ $seoImage }}">
 
         @php
-            $jsonLd = [
-                '@context' => 'https://schema.org',
-                '@type' => 'ProfessionalService',
-                'name' => 'Synbarra Technologies',
-                'url' => 'https://synbarra.com',
-                'logo' => 'https://synbarra.com/images/logo/synbarra-full.png',
-                'image' => $seoImage,
-                'description' => $defaultDescription,
-                'telephone' => '+628814959247',
-                'priceRange' => '$$',
-                'address' => [
-                    '@type' => 'PostalAddress',
-                    'addressCountry' => 'ID',
-                ],
-                'sameAs' => [
-                    'https://instagram.com/synbarra.technologies',
-                ],
-            ];
+            if (request()->is('hasan-arofid*')) {
+                $jsonLd = [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'Person',
+                    'name' => 'Akhmad Hasan Arofid',
+                    'jobTitle' => 'Senior Full-Stack Engineer',
+                    'url' => 'https://synbarra.com/hasan-arofid',
+                    'email' => 'mailto:hasanarofid@gmail.com',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'addressLocality' => 'Surabaya',
+                        'addressCountry' => 'ID',
+                    ],
+                    'alumniOf' => [
+                        '@type' => 'CollegeOrUniversity',
+                        'name' => 'Universitas 45 Surabaya',
+                    ],
+                    'sameAs' => [
+                        'https://github.com/hasanarofid',
+                        'https://linkedin.com/in/hasan-arofid',
+                    ],
+                    'knowsAbout' => ['Laravel', 'PHP', 'Vue.js', 'React', 'React Native', 'Node.js', 'SaaS Architecture', 'MySQL'],
+                ];
+            } else {
+                $jsonLd = [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'ProfessionalService',
+                    'name' => 'Synbarra Technologies',
+                    'url' => 'https://synbarra.com',
+                    'logo' => 'https://synbarra.com/images/logo/synbarra-full.png',
+                    'image' => $seoImage,
+                    'description' => $defaultDescription,
+                    'telephone' => '+628814959247',
+                    'priceRange' => '$$',
+                    'address' => [
+                        '@type' => 'PostalAddress',
+                        'addressCountry' => 'ID',
+                    ],
+                    'sameAs' => [
+                        'https://instagram.com/synbarra.technologies',
+                    ],
+                ];
+            }
         @endphp
 
         <!-- Schema.org JSON-LD (Search Console Structured Data) -->

@@ -116,14 +116,55 @@ class SynbarraController extends Controller
     public function hasanPortfolio(): Response
     {
         $meta = [
-            'title' => 'Akhmad Hasan Arofid — Senior Full-Stack Engineer',
-            'description' => 'Senior Full-Stack Engineer with 7+ years of professional experience building scalable web applications, SaaS platforms, RESTful APIs, mobile applications (React Native), and business-critical systems.',
-            'keywords' => 'Akhmad Hasan Arofid, Senior Full-Stack Engineer, Laravel, Vue.js, React, React Native, Node.js, Remote Software Engineer Indonesia, SaaS Architect',
+            'title' => 'Akhmad Hasan Arofid | Senior Full-Stack Engineer',
+            'description' => 'Senior Full-Stack Engineer specializing in Laravel, Vue.js, Node.js, React Native, SaaS development, enterprise applications, and scalable software architecture.',
+            'keywords' => 'Akhmad Hasan Arofid, Senior Full-Stack Engineer, Laravel, Vue.js, React, React Native, Node.js, Remote Software Engineer Indonesia, SaaS Architecture',
+            'canonical' => 'https://synbarra.com/hasan-arofid',
             'og_image' => 'images/posts/Synbarra_Post_01.png',
             'type' => 'profile',
         ];
 
         return Inertia::render('HasanPortfolio', [
+            'meta' => $meta,
+        ])->withViewData(['meta' => $meta]);
+    }
+
+    /**
+     * Reusable engineering case study detail page.
+     */
+    public function hasanProject(string $slug): Response
+    {
+        $projects = [
+            'invoicerapi' => [
+                'title' => 'Synbarra InvoiceRapi — Case Study | Akhmad Hasan Arofid',
+                'description' => 'Multi-tenant SaaS invoicing and milestone installment platform built with Laravel 13, Vue 3, Inertia.js, and MySQL.',
+            ],
+            'synbarra-speak' => [
+                'title' => 'Synbarra Speak — Case Study | Akhmad Hasan Arofid',
+                'description' => 'AI-powered English communication coach built with React Native (Expo SDK 58), Laravel Sanctum, and Gemini API.',
+            ],
+            'amtech-ev' => [
+                'title' => 'AMTECH EV Field & Fleet System — Case Study | Akhmad Hasan Arofid',
+                'description' => 'Field installer operations and GPS-verified mobile platform built with React Native, Expo Router, and Laravel API.',
+            ],
+            'synbarra-platform' => [
+                'title' => 'Synbarra Platform & Content Hub — Case Study | Akhmad Hasan Arofid',
+                'description' => 'Modular Laravel and Vue platform powering SaaS APIs, lead CRM, and SEO/GEO infrastructure.',
+            ],
+        ];
+
+        abort_unless(array_key_exists($slug, $projects), 404);
+
+        $meta = [
+            'title' => $projects[$slug]['title'],
+            'description' => $projects[$slug]['description'],
+            'canonical' => "https://synbarra.com/hasan-arofid/projects/{$slug}",
+            'og_image' => 'images/posts/Synbarra_Post_01.png',
+            'type' => 'article',
+        ];
+
+        return Inertia::render('HasanProjectDetail', [
+            'slug' => $slug,
             'meta' => $meta,
         ])->withViewData(['meta' => $meta]);
     }
@@ -230,6 +271,10 @@ class SynbarraController extends Controller
             ['loc' => $baseUrl . '/about', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['loc' => $baseUrl . '/contact', 'priority' => '0.8', 'changefreq' => 'monthly'],
             ['loc' => $baseUrl . '/hasan-arofid', 'priority' => '0.9', 'changefreq' => 'monthly'],
+            ['loc' => $baseUrl . '/hasan-arofid/projects/invoicerapi', 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => $baseUrl . '/hasan-arofid/projects/synbarra-speak', 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => $baseUrl . '/hasan-arofid/projects/amtech-ev', 'priority' => '0.8', 'changefreq' => 'monthly'],
+            ['loc' => $baseUrl . '/hasan-arofid/projects/synbarra-platform', 'priority' => '0.8', 'changefreq' => 'monthly'],
         ];
 
         $today = now()->format('Y-m-d');

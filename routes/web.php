@@ -35,6 +35,7 @@ Route::get('/approach', [SynbarraController::class, 'approach'])->name('approach
 Route::get('/portofolio', [SynbarraController::class, 'portfolio'])->name('portfolio');
 Route::get('/portfolio', fn () => redirect()->route('portfolio', [], 301));
 Route::get('/hasan-arofid', [SynbarraController::class, 'hasanPortfolio'])->name('hasan.portfolio');
+Route::get('/hasan-arofid/projects/{slug}', [SynbarraController::class, 'hasanProject'])->name('hasan.project');
 Route::get('/hasan-arofid/resume', [SynbarraController::class, 'hasanResume'])->name('hasan.resume');
 Route::get('/contact', [SynbarraController::class, 'contact'])->name('contact');
 Route::post('/contact', [SynbarraController::class, 'submitContact'])->name('contact.submit');
