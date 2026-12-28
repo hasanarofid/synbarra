@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { 
   LayoutDashboard, 
@@ -11,12 +11,24 @@ import {
   X, 
   LogOut, 
   ChevronDown,
-  Search,
   ChevronLeft,
   ChevronRight,
   ListTodo,
   Users,
-  BarChart3
+  BarChart3,
+  Grid3x3,
+  Target,
+  CheckSquare,
+  Flame,
+  TrendingUp,
+  Wallet,
+  BookOpen,
+  CalendarCheck,
+  CalendarRange,
+  FileBarChart2,
+  Sliders,
+  Sun,
+  Moon
 } from '@lucide/vue';
 
 const page = usePage();
@@ -25,6 +37,26 @@ const user = page.props.auth.user;
 const isSidebarOpen = ref(false);
 const isSidebarCollapsed = ref(false);
 const isUserMenuOpen = ref(false);
+const isDarkMode = ref(false);
+
+onMounted(() => {
+  const saved = localStorage.getItem('synbarra_theme');
+  if (saved === 'dark') {
+    isDarkMode.value = true;
+    document.documentElement.classList.add('dark');
+  }
+});
+
+const toggleDarkMode = () => {
+  isDarkMode.value = !isDarkMode.value;
+  if (isDarkMode.value) {
+    document.documentElement.classList.add('dark');
+    localStorage.setItem('synbarra_theme', 'dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+    localStorage.setItem('synbarra_theme', 'light');
+  }
+};
 
 const navigation = [
   { name: 'Dashboard', href: route('admin.dashboard'), icon: LayoutDashboard, current: route().current('admin.dashboard') },
@@ -37,13 +69,28 @@ const navigation = [
   { name: 'Pengaturan Toko', href: route('admin.settings.index'), icon: SettingsIcon, current: route().current('admin.settings.*') },
 ];
 
+const growthNavigation = [
+  { name: 'Dashboard', href: route('admin.growth.dashboard'), icon: LayoutDashboard, current: route().current('admin.growth.dashboard') },
+  { name: 'Mandala Chart', href: route('admin.growth.mandala'), icon: Grid3x3, current: route().current('admin.growth.mandala*') },
+  { name: 'Goals & Targets', href: route('admin.growth.goals'), icon: Target, current: route().current('admin.growth.goals*') },
+  { name: 'Action Plans', href: route('admin.growth.tasks'), icon: CheckSquare, current: route().current('admin.growth.tasks*') },
+  { name: 'Habits Tracker', href: route('admin.growth.habits'), icon: Flame, current: route().current('admin.growth.habits*') },
+  { name: 'Progress Tracking', href: route('admin.growth.progress'), icon: TrendingUp, current: route().current('admin.growth.progress*') },
+  { name: 'Financial Freedom', href: route('admin.growth.finance'), icon: Wallet, current: route().current('admin.growth.finance*') },
+  { name: 'Journal', href: route('admin.growth.journal'), icon: BookOpen, current: route().current('admin.growth.journal*') },
+  { name: 'Weekly Review', href: route('admin.growth.reviews.weekly'), icon: CalendarCheck, current: route().current('admin.growth.reviews.weekly') },
+  { name: 'Monthly Review', href: route('admin.growth.reviews.monthly'), icon: CalendarRange, current: route().current('admin.growth.reviews.monthly') },
+  { name: 'Reports', href: route('admin.growth.reports'), icon: FileBarChart2, current: route().current('admin.growth.reports*') },
+  { name: 'Settings', href: route('admin.growth.settings'), icon: Sliders, current: route().current('admin.growth.settings*') },
+];
+
 const logout = () => {
   router.post(route('logout'));
 };
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased relative selection:bg-blue-600 selection:text-white">
+  <div class="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased relative selection:bg-teal-600 selection:text-white">
     <!-- Mobile Sidebar Backdrop -->
     <div 
       v-if="isSidebarOpen" 
@@ -56,18 +103,18 @@ const logout = () => {
       :class="[
         isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         isSidebarCollapsed ? 'lg:w-20' : 'lg:w-72',
-        'fixed top-0 bottom-0 left-0 z-50 w-72 bg-white border-r border-slate-200/80 transition-all duration-300 ease-in-out lg:fixed flex flex-col justify-between shadow-xs'
+        'fixed top-0 bottom-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 transition-all duration-300 ease-in-out lg:fixed flex flex-col justify-between shadow-xs'
       ]"
     >
-      <div>
+      <div class="flex flex-col min-h-0 flex-1">
         <!-- Sidebar Header / Logo -->
-        <div :class="[isSidebarCollapsed ? 'lg:px-0 lg:justify-center' : 'px-6 justify-between', 'flex items-center h-16 border-b border-slate-200/80']">
+        <div :class="[isSidebarCollapsed ? 'lg:px-0 lg:justify-center' : 'px-6 justify-between', 'flex items-center h-16 shrink-0 border-b border-slate-200/80 dark:border-slate-800']">
           <Link :href="route('admin.dashboard')" class="flex items-center gap-3 min-w-0">
             <div class="p-1 bg-[#01232B] rounded-lg shadow-2xs shrink-0 flex items-center justify-center">
               <img src="/icons/icon-192.png" alt="Synbarra" class="w-7 h-7 object-contain" />
             </div>
             <div :class="[isSidebarCollapsed ? 'lg:hidden' : 'block', 'transition-opacity duration-300 min-w-0']">
-              <h1 class="text-sm font-extrabold tracking-tight text-[#01232B] uppercase">
+              <h1 class="text-sm font-extrabold tracking-tight text-[#01232B] dark:text-white uppercase">
                 SYNBARRA <span class="text-[#04D2C5]">ADMIN</span>
               </h1>
               <p class="text-[10px] text-[#04D2C5] font-semibold tracking-wide truncate">Technologies Panel</p>
@@ -75,14 +122,17 @@ const logout = () => {
           </Link>
           <button 
             @click="isSidebarOpen = false" 
-            class="p-2 text-slate-400 rounded-lg hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+            class="p-2 text-slate-400 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 lg:hidden"
           >
             <X class="w-5 h-5" />
           </button>
         </div>
 
         <!-- Navigation Links -->
-        <nav class="px-3 py-5 space-y-1 overflow-y-auto">
+        <nav class="px-3 py-4 space-y-1 overflow-y-auto flex-1">
+          <p v-if="!isSidebarCollapsed" class="px-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Synbarra Business
+          </p>
           <Link 
             v-for="item in navigation" 
             :key="item.name" 
@@ -90,18 +140,49 @@ const logout = () => {
             :class="[
               item.current 
                 ? 'bg-[#01232B] text-[#00F1DE] border-r-4 border-[#00F1DE] font-bold shadow-xs' 
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 border-r-4 border-transparent font-medium',
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white border-r-4 border-transparent font-medium',
               isSidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4',
-              'group flex items-center py-3 text-sm rounded-l-xl transition-all duration-200'
+              'group flex items-center py-2.5 text-sm rounded-l-xl transition-all duration-200'
             ]"
             :title="isSidebarCollapsed ? item.name : ''"
           >
             <component 
               :is="item.icon" 
               :class="[
-                item.current ? 'text-[#00F1DE]' : 'text-slate-400 group-hover:text-slate-600',
+                item.current ? 'text-[#00F1DE]' : 'text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200',
                 isSidebarCollapsed ? 'lg:mr-0' : 'mr-3',
-                'h-5 w-5 flex-shrink-0 transition-transform duration-200 group-hover:scale-105'
+                'h-4 w-4 flex-shrink-0 transition-transform duration-200 group-hover:scale-105'
+              ]" 
+            />
+            <span :class="[isSidebarCollapsed ? 'lg:hidden' : 'block', 'whitespace-nowrap']">{{ item.name }}</span>
+          </Link>
+
+          <div class="pt-4 pb-1">
+            <p v-if="!isSidebarCollapsed" class="px-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-teal-600 dark:text-[#04D2C5]">
+              Personal Growth OS
+            </p>
+            <div v-else class="mx-3 border-t border-slate-200 dark:border-slate-800"></div>
+          </div>
+
+          <Link 
+            v-for="item in growthNavigation" 
+            :key="'growth-' + item.name" 
+            :href="item.href"
+            :class="[
+              item.current 
+                ? 'bg-[#01232B] text-[#00F1DE] border-r-4 border-[#00F1DE] font-bold shadow-xs' 
+                : 'text-slate-600 dark:text-slate-300 hover:bg-teal-50/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white border-r-4 border-transparent font-medium',
+              isSidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-4',
+              'group flex items-center py-2 text-[13px] rounded-l-xl transition-all duration-200'
+            ]"
+            :title="isSidebarCollapsed ? item.name : ''"
+          >
+            <component 
+              :is="item.icon" 
+              :class="[
+                item.current ? 'text-[#00F1DE]' : 'text-slate-400 group-hover:text-teal-600 dark:group-hover:text-[#04D2C5]',
+                isSidebarCollapsed ? 'lg:mr-0' : 'mr-3',
+                'h-4 w-4 flex-shrink-0 transition-transform duration-200 group-hover:scale-105'
               ]" 
             />
             <span :class="[isSidebarCollapsed ? 'lg:hidden' : 'block', 'whitespace-nowrap']">{{ item.name }}</span>
@@ -171,7 +252,7 @@ const logout = () => {
       ]"
     >
       <!-- Top header bar (Sticky Clean Glassmorphic) -->
-      <header class="flex items-center justify-between h-16 px-4 md:px-8 border-b border-slate-200/80 bg-white/90 backdrop-blur-md sticky top-0 z-30 shadow-2xs">
+      <header class="flex items-center justify-between h-16 px-4 md:px-8 border-b border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md sticky top-0 z-30 shadow-2xs">
         <div class="flex items-center gap-4 flex-1 max-w-md">
           <button 
             @click="isSidebarOpen = true" 
@@ -191,7 +272,17 @@ const logout = () => {
         </div>
 
         <!-- Right Header Elements -->
-        <div class="flex items-center gap-3 sm:gap-4">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Light/Dark Toggle -->
+          <button
+            @click="toggleDarkMode"
+            type="button"
+            class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+            :title="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+          >
+            <Sun v-if="isDarkMode" class="w-4 h-4 text-amber-400" />
+            <Moon v-else class="w-4 h-4" />
+          </button>
           <!-- Server Status Indicator -->
           <div class="hidden xs:flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full text-[10px] font-bold uppercase tracking-wider">
             <span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
@@ -246,7 +337,7 @@ const logout = () => {
       </header>
 
       <!-- Main Panel Page -->
-      <main class="flex-1 p-4 sm:p-6 md:p-8 bg-slate-50">
+      <main class="flex-1 p-4 sm:p-6 md:p-8 bg-slate-50 dark:bg-slate-950">
         <!-- Toast Notification Alert -->
         <div v-if="$page.props.flash?.success" class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl flex items-center justify-between shadow-2xs">
           <div class="flex items-center gap-2">

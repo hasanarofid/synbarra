@@ -2,6 +2,14 @@
 
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EnglishCoachAdminController;
+use App\Http\Controllers\Admin\Growth\FinanceController;
+use App\Http\Controllers\Admin\Growth\GoalController;
+use App\Http\Controllers\Admin\Growth\GrowthDashboardController;
+use App\Http\Controllers\Admin\Growth\HabitController;
+use App\Http\Controllers\Admin\Growth\JournalController;
+use App\Http\Controllers\Admin\Growth\MandalaController;
+use App\Http\Controllers\Admin\Growth\ReviewController;
+use App\Http\Controllers\Admin\Growth\TaskController;
 use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\OrderManagerController;
 use App\Http\Controllers\Admin\ProductManagerController;
@@ -88,6 +96,63 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     // Settings
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+
+    // Personal Growth OS
+    Route::prefix('growth')->name('growth.')->group(function () {
+        Route::get('/dashboard', [GrowthDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/reports', [GrowthDashboardController::class, 'reports'])->name('reports');
+        Route::get('/reports/export-csv', [GrowthDashboardController::class, 'exportCsv'])->name('reports.export-csv');
+        Route::get('/settings', [GrowthDashboardController::class, 'settings'])->name('settings');
+        Route::post('/visions', [GrowthDashboardController::class, 'storeVision'])->name('visions.store');
+        Route::put('/visions/{vision}', [GrowthDashboardController::class, 'updateVision'])->name('visions.update');
+
+        Route::get('/mandala', [MandalaController::class, 'index'])->name('mandala');
+        Route::post('/mandala/areas', [MandalaController::class, 'storeArea'])->name('mandala.areas.store');
+        Route::put('/mandala/areas/{area}', [MandalaController::class, 'updateArea'])->name('mandala.areas.update');
+        Route::delete('/mandala/areas/{area}', [MandalaController::class, 'destroyArea'])->name('mandala.areas.destroy');
+
+        Route::get('/goals', [GoalController::class, 'index'])->name('goals');
+        Route::post('/goals', [GoalController::class, 'store'])->name('goals.store');
+        Route::put('/goals/{goal}', [GoalController::class, 'update'])->name('goals.update');
+        Route::delete('/goals/{goal}', [GoalController::class, 'destroy'])->name('goals.destroy');
+        Route::post('/goals/{goal}/duplicate', [GoalController::class, 'duplicate'])->name('goals.duplicate');
+        Route::post('/goals/{goal}/progress', [GoalController::class, 'logProgress'])->name('goals.progress');
+        Route::post('/goals/{goal}/milestones', [GoalController::class, 'storeMilestone'])->name('goals.milestones.store');
+        Route::patch('/milestones/{milestone}/toggle', [GoalController::class, 'toggleMilestone'])->name('milestones.toggle');
+        Route::delete('/milestones/{milestone}', [GoalController::class, 'destroyMilestone'])->name('milestones.destroy');
+
+        Route::get('/progress', [GoalController::class, 'progressPage'])->name('progress');
+
+        Route::get('/tasks', [TaskController::class, 'index'])->name('tasks');
+        Route::post('/tasks', [TaskController::class, 'store'])->name('tasks.store');
+        Route::put('/tasks/{task}', [TaskController::class, 'update'])->name('tasks.update');
+        Route::patch('/tasks/{task}/toggle', [TaskController::class, 'toggleComplete'])->name('tasks.toggle');
+        Route::delete('/tasks/{task}', [TaskController::class, 'destroy'])->name('tasks.destroy');
+        Route::post('/goals/{goal}/convert-tasks', [TaskController::class, 'convertGoalToTasks'])->name('goals.convert-tasks');
+
+        Route::get('/habits', [HabitController::class, 'index'])->name('habits');
+        Route::post('/habits', [HabitController::class, 'store'])->name('habits.store');
+        Route::put('/habits/{habit}', [HabitController::class, 'update'])->name('habits.update');
+        Route::post('/habits/{habit}/log', [HabitController::class, 'logHabit'])->name('habits.log');
+        Route::delete('/habits/{habit}', [HabitController::class, 'destroy'])->name('habits.destroy');
+
+        Route::get('/finance', [FinanceController::class, 'index'])->name('finance');
+        Route::post('/finance/records', [FinanceController::class, 'storeRecord'])->name('finance.records.store');
+        Route::delete('/finance/records/{record}', [FinanceController::class, 'destroyRecord'])->name('finance.records.destroy');
+        Route::post('/finance/assets', [FinanceController::class, 'storeAsset'])->name('finance.assets.store');
+        Route::delete('/finance/assets/{asset}', [FinanceController::class, 'destroyAsset'])->name('finance.assets.destroy');
+
+        Route::get('/journal', [JournalController::class, 'index'])->name('journal');
+        Route::post('/journal', [JournalController::class, 'store'])->name('journal.store');
+        Route::put('/journal/{journal}', [JournalController::class, 'update'])->name('journal.update');
+        Route::delete('/journal/{journal}', [JournalController::class, 'destroy'])->name('journal.destroy');
+
+        Route::get('/reviews/weekly', [ReviewController::class, 'weekly'])->name('reviews.weekly');
+        Route::get('/reviews/monthly', [ReviewController::class, 'monthly'])->name('reviews.monthly');
+        Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+        Route::put('/reviews/{review}', [ReviewController::class, 'update'])->name('reviews.update');
+        Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
+    });
 });
 
 Route::middleware(['auth'])->group(function () {
