@@ -40,6 +40,12 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-flash-latest'),
     ],
 
+    'growth_push' => [
+        'public_key' => env('GROWTH_VAPID_PUBLIC_KEY'),
+        'private_key' => env('GROWTH_VAPID_PRIVATE_KEY'),
+        'subject' => env('GROWTH_VAPID_SUBJECT', 'mailto:admin@synbarra.com'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'allowed_client_ids' => array_values(array_filter(array_map(

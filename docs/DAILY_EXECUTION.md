@@ -1,0 +1,21 @@
+# Daily Execution — Synbarra
+
+## Aktivasi VPS
+
+1. Deploy kode, jalankan migrasi dan build Vite. Workflow produksi sudah menjalankan kedua langkah tersebut. Periksa `php artisan migrate:status` dan `php artisan schedule:list` dari `/var/www/synbarra.com`.
+2. Pastikan Laravel Scheduler berjalan setiap menit. Jika sudah ada cron `schedule:run`, jangan tambah duplikat. Contoh untuk crontab pengguna deploy, sesuaikan lokasi PHP CLI:
+
+```cron
+* * * * * cd /var/www/synbarra.com && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+3. Untuk Web Push, gunakan HTTPS dan PHP OpenSSL. Di SSH privat, jalankan `php artisan growth:push-keys` satu kali. Simpan dua baris hasilnya di `/var/www/synbarra.com/.env`. Jangan masukkan kunci privat ke Git, log CI, atau chat. Jalankan `php artisan config:cache`. Jangan regenerasi kunci saat deploy; browser perlu berlangganan ulang jika kunci berubah.
+4. Buka `/admin/growth/daily`, pilih hari, jam dan zona waktu. Simpan jadwal. Klik lonceng untuk mengizinkan notifikasi. Satu akun mendukung satu endpoint Web Push; aktivasi perangkat baru mengganti endpoint lama. Tanpa VAPID, pusat notifikasi dan notifikasi tab terbuka tetap tersedia.
+5. Uji dengan jadwal English Practice satu menit ke depan. Periksa pusat notifikasi dan notifikasi sistem, lalu ulangi dengan tab tertutup. Perangkat harus mendukung push latar belakang. `accepted` berarti layanan push menerima permintaan, bukan bukti notifikasi terlihat.
+
+## Aturan
+
+- Pengingat default nonaktif. Satu pengingat per jenis per hari lokal, toleransi keterlambatan scheduler 5 menit. Morning Planning dilewati bila rencana sudah berisi tugas. Weekly Review dilewati bila review minggu itu sudah tersimpan.
+- Skor = jumlah tugas selesai / jumlah tugas direncanakan. Hari tanpa tugas bernilai 0. Jadwal ulang mempertahankan hari lama sebagai belum selesai dan menggunakan task yang sama pada hari baru. Hanya hari yang sudah lewat dihitung terlewat. Progres goal manual tidak berubah saat check-in.
+- Ringkasan mingguan Senin–Minggu memakai waktu lokal. English dihitung per hari dari nilai terbesar antara menit checklist English Mastery dan menit habit English agar sesi yang sama tidak dihitung dua kali. Catat sesi terpisah konsisten di satu sumber. Review menyimpan snapshot saat dibuat, sementara catatan dan prioritas bisa diedit.
+- Tes: `php artisan test --filter=DailyExecutionTest`. Pengiriman memakai HTTP simulasi; uji perangkat tetap diperlukan.

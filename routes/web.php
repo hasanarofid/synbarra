@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EnglishCoachAdminController;
 use App\Http\Controllers\Admin\Growth\FinanceController;
+use App\Http\Controllers\Admin\Growth\DailyExecutionController;
+use App\Http\Controllers\Admin\Growth\ReminderController;
 use App\Http\Controllers\Admin\Growth\GoalController;
 use App\Http\Controllers\Admin\Growth\GrowthDashboardController;
 use App\Http\Controllers\Admin\Growth\HabitController;
@@ -100,6 +102,15 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
     // Personal Growth OS
     Route::prefix('growth')->name('growth.')->group(function () {
         Route::get('/dashboard', [GrowthDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/daily', [DailyExecutionController::class, 'index'])->name('daily');
+        Route::put('/daily/notes', [DailyExecutionController::class, 'notes'])->name('daily.notes');
+        Route::post('/daily/items', [DailyExecutionController::class, 'store'])->name('daily.store');
+        Route::patch('/daily/items/{item}', [DailyExecutionController::class, 'checkIn'])->name('daily.check-in');
+        Route::put('/reminders', [ReminderController::class, 'update'])->name('reminders.update');
+        Route::put('/reminders/subscription', [ReminderController::class, 'subscription'])->name('reminders.subscription');
+        Route::get('/notifications', [ReminderController::class, 'index'])->name('notifications');
+        Route::patch('/notifications/{notification}', [ReminderController::class, 'read'])->name('notifications.read');
+        Route::post('/notifications/{notification}/claim', [ReminderController::class, 'claim'])->name('notifications.claim');
         Route::get('/reports', [GrowthDashboardController::class, 'reports'])->name('reports');
         Route::get('/reports/export-csv', [GrowthDashboardController::class, 'exportCsv'])->name('reports.export-csv');
         Route::get('/settings', [GrowthDashboardController::class, 'settings'])->name('settings');

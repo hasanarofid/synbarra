@@ -150,8 +150,8 @@ const toggleTask = (taskId) => {
               <h2 class="text-base font-bold text-slate-900 dark:text-white">Priority Focus Hari Ini</h2>
               <p class="text-xs text-slate-500 dark:text-slate-400">Tiga aksi terpenting untuk dieksekusi</p>
             </div>
-            <Link :href="route('admin.growth.tasks')" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
-              <span>Semua Tasks</span>
+            <Link :href="route('admin.growth.daily')" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
+              <span>Daily Execution</span>
               <ArrowRight class="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -195,7 +195,7 @@ const toggleTask = (taskId) => {
             </div>
           </div>
           <div v-else class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            Belum ada task prioritas aktif. Tambahkan di menu Action Plans.
+            Belum ada prioritas hari ini. Tambahkan di Daily Execution.
           </div>
         </div>
 

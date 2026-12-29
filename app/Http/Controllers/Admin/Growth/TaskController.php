@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Growth;
 use App\Models\Growth\Goal;
 use App\Models\Growth\Task;
 use App\Services\Growth\GrowthProgressService;
+use App\Services\Growth\DailyExecution;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -42,7 +43,7 @@ class TaskController extends BaseGrowthController
     {
         $validated = $request->validate([
             'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
-            'milestone_id' => ['nullable', 'integer', 'exists:milestones,id'],
+            'milestone_id' => ['nullable', 'integer', Rule::exists('milestones', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'start_date' => ['nullable', 'date'],
@@ -90,6 +91,7 @@ class TaskController extends BaseGrowthController
             : null;
 
         $task->update($validated);
+        app(DailyExecution::class)->syncTask($task);
 
         if ($task->goal) {
             $progressService->syncAutomaticProgress($task->goal, 'task_auto', 'Task updated: ' . $task->title);
@@ -106,8 +108,9 @@ class TaskController extends BaseGrowthController
         $task->update([
             'status' => $nextStatus,
             'completion_date' => $nextStatus === 'completed' ? now() : null,
-            'actual_duration' => $nextStatus === 'completed' ? ($task->actual_duration ?? $task->estimated_duration) : $task->actual_duration,
+            'actual_duration' => $task->actual_duration,
         ]);
+        app(DailyExecution::class)->syncTask($task);
 
         if ($task->goal) {
             $progressService->syncAutomaticProgress($task->goal, 'task_auto', 'Task ' . $nextStatus . ': ' . $task->title);

@@ -9,6 +9,8 @@ use App\Models\Growth\HabitLog;
 use App\Models\Growth\MandalaArea;
 use App\Models\Growth\ProgressLog;
 use App\Models\Growth\Task;
+use App\Models\Growth\DailyPlan;
+use App\Models\Growth\UserReminder;
 use App\Models\Growth\Vision;
 use App\Services\Growth\PersonalFinanceService;
 use Illuminate\Http\RedirectResponse;
@@ -100,15 +102,10 @@ class GrowthDashboardController extends BaseGrowthController
             ->take(6)
             ->get();
 
-        $priorityFocus = (clone $tasks)
-            ->whereIn('status', ['pending', 'in_progress'])
-            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $today))
-            ->orderByDesc('is_priority_focus')
-            ->orderByRaw("CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
-            ->orderBy('due_date')
-            ->with('goal:id,title')
-            ->take(3)
-            ->get();
+        $localDate = Carbon::today(UserReminder::timezoneFor($user->id))->toDateString();
+        $daily = DailyPlan::where('user_id', $user->id)->where('plan_date', $localDate)->first();
+        $priorityFocus = $daily?->items()->whereNotNull('mit_slot')->whereNull('rescheduled_to')->orderBy('mit_slot')
+            ->with('task.goal:id,title')->get()->pluck('task')->filter(fn ($task) => ! $task->trashed() && $task->status !== 'cancelled')->values() ?? [];
 
         return Inertia::render('Admin/Growth/Dashboard', [
             'vision' => $vision,

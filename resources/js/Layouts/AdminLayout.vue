@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import GrowthNotifications from '@/Components/GrowthNotifications.vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { 
   LayoutDashboard, 
@@ -71,6 +72,7 @@ const navigation = [
 
 const growthNavigation = [
   { name: 'Dashboard', href: route('admin.growth.dashboard'), icon: LayoutDashboard, current: route().current('admin.growth.dashboard') },
+  { name: 'Daily Execution', href: route('admin.growth.daily'), icon: CalendarCheck, current: route().current('admin.growth.daily*') },
   { name: 'Mandala Chart', href: route('admin.growth.mandala'), icon: Grid3x3, current: route().current('admin.growth.mandala*') },
   { name: 'Goals & Targets', href: route('admin.growth.goals'), icon: Target, current: route().current('admin.growth.goals*') },
   { name: 'Action Plans', href: route('admin.growth.tasks'), icon: CheckSquare, current: route().current('admin.growth.tasks*') },
@@ -274,6 +276,7 @@ const logout = () => {
         <!-- Right Header Elements -->
         <div class="flex items-center gap-2 sm:gap-3">
           <!-- Light/Dark Toggle -->
+          <GrowthNotifications v-if="route().current('admin.growth.*')" />
           <button
             @click="toggleDarkMode"
             type="button"

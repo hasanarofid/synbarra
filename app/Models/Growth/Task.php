@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Task extends Model
@@ -38,6 +39,11 @@ class Task extends Model
             'completion_date' => 'datetime',
             'is_priority_focus' => 'boolean',
         ];
+    }
+
+    public function planItems(): HasMany
+    {
+        return $this->hasMany(DailyPlanItem::class);
     }
 
     public function user(): BelongsTo
