@@ -1,122 +1,67 @@
-# Cahaya Ornamen — Panduan Deployment Shared Hosting & Analisis CI/CD
+# Synbarra — deploy manual ke VPS
 
-Dokumen ini menjelaskan strategi deployment untuk proyek **Cahaya Ornamen** di lingkungan **Shared Hosting** (cPanel / DirectAdmin), perbandingan metode, serta panduan praktis.
+Push ke `main` tidak memicu GitHub Actions. `workflow_dispatch` tetap tersedia, tetapi memakai kuota. Jangan jalankan bersamaan dengan deploy SSH. Skrip publik `deploy.php` sudah dihapus dari repositori. Perubahan ini baru berlaku di VPS setelah kode ditarik.
 
----
+## 1. Laptop: commit dan push
 
-## 1. Strategi Aset Frontend (Mengapa `public/build` Tidak di-Gitignore)
-
-Di shared hosting, resource server (CPU & RAM) sangat terbatas. Menjalankan `npm run build` di terminal shared hosting sering kali memicu:
-- **Out of Memory (OOM) error** atau proses di-*kill* oleh hosting provider.
-- Node.js versi lama atau tidak tersedianya npm di shared hosting.
-
-**Solusi Standar Industri:**
-1. Lakukan kompilasi aset di lokal sebelum push:
-   ```bash
-   npm run build
-   ```
-2. Hapus `/public/build` dari `.gitignore` (sudah dilakukan).
-3. File bundle hasil build di `public/build/` ikut ter-commit ke repositori Git.
-4. Di shared hosting, server tinggal menjalankan `git pull` tanpa perlu Node.js sama sekali.
-
----
-
-## 2. Cara Kerja `https://cahayaornamen.com/deploy.php`
-
-File [public/deploy.php](file:///home/hasanarofid/Documents/hasanarofid/ivan/ivan-arstiek-sistem/public/deploy.php) telah disediakan sebagai deployment webhook independen.
-
-### A. Konfigurasi Token Rahasia
-Buka file `public/deploy.php` dan pastikan Anda menentukan token rahasia:
-```php
-define('DEPLOY_SECRET_TOKEN', 'cahaya_ornamen_deploy_2026_xyz');
-define('DEPLOY_BRANCH', 'main');
+```bash
+cd /home/hasanarofid/Documents/synbarra/synbarra
+git status --short --branch
+git diff
+git add -p
+git diff --cached --stat
+git diff --cached --check
+git commit -m "Update Synbarra"
+git push origin main
+git log -1 --oneline
 ```
 
-### B. Cara Trigger Manual via Browser
-Setiap kali Anda selesai push ke repository GitHub:
-1. Buka URL:
-   ```
-   https://cahayaornamen.com/deploy.php?token=cahaya_ornamen_deploy_2026_xyz
-   ```
-2. Halaman akan menampilkan konsol proses:
-   - `git pull origin main`
-   - `php artisan migrate --force`
-   - `php artisan optimize:clear`
-   - `php artisan config:cache` & `route:cache` & `view:cache`
-3. Selesai dalam hitungan 2–5 detik.
+Pilih perubahan yang akan dirilis. Untuk file baru, tambahkan secara eksplisit dengan `git add --` diikuti path file sebelum commit. Jangan commit `.env`, kredensial, atau aset hasil build. Catat commit terakhir. Push saja tidak mengubah situs.
 
-### C. Cara Otomatis via GitHub Webhook (Auto-Deploy saat Push)
-1. Buka Repositori GitHub Anda > **Settings** > **Webhooks** > **Add webhook**.
-2. Masukkan URL:
-   ```
-   https://cahayaornamen.com/deploy.php?token=cahaya_ornamen_deploy_2026_xyz
-   ```
-3. Content type: `application/json`.
-4. Trigger events: `Just the push event`.
-5. Klik **Add webhook**.
-6. Sekarang, setiap kali Anda `git push origin main`, GitHub akan otomatis memanggil link tersebut dan server hosting Anda langsung update secara real-time!
+## 2. VPS: persiapan
 
----
+Masuk lewat SSH memakai akun deploy yang punya akses Git, izin tulis proyek, dan izin reload PHP-FPM. Periksa ruang disk, versi dan status. Vite 8 perlu Node.js 20.19+ pada seri 20 atau 22.12+. Pastikan backup database bisa dipulihkan sebelum migrasi.
 
-## 3. Analisa: Apakah Perlu GitHub Actions CI/CD?
-
-### Perbandingan: `deploy.php` Webhook vs GitHub Actions CI/CD
-
-| Parameter | Opsi 1: Webhook `deploy.php` (Direkomendasikan Awal) | Opsi 2: GitHub Actions CI/CD |
-| :--- | :--- | :--- |
-| **Kemudahan Setup** | **Sangat Mudah (5 Menit)** — Cukup upload file & pasang webhook. | **Sedang** — Butuh konfigurasi YAML workflow & GitHub Secrets. |
-| **Kecepatan Deploy** | **Sangat Cepat (2–4 detik)** — Server langsung pull delta perubahan. | **1–3 Menit** — Menunggu runner VM cloud GitHub boot, build, dan transfer file. |
-| **Beban Server Hosting** | **Sangat Ringan** — Hanya menjalankan git fetch/merge & artisan cache. | **Nol di hosting**, proses build terjadi di cloud GitHub. |
-| **Ketergantungan Fitur Hosting** | Butuh fungsi `exec()` aktif di cPanel & Git terpasang di cPanel. | **Bisa pakai FTP/SSH** tanpa perlu Git di hosting. |
-| **Kebutuhan Kuota** | Gratis tanpa batas. | Memakai kuota gratis 2000 menit/bulan GitHub Actions. |
-
-### Kesimpulan & Rekomendasi:
-1. **Gunakan Opsi 1 (`deploy.php`):**
-   - Jika cPanel hosting Anda mengizinkan `exec()` / `shell_exec` dan Anda sudah melakukan `git clone` repository di hosting.
-   - Ini adalah alur kerja paling praktis, instan, dan minim konfigurasi untuk proyek company profile.
-
-2. **Gunakan Opsi 2 (GitHub Actions CI/CD):**
-   - HANYA JIKA shared hosting Anda **mengunci mati terminal SSH/Git** atau **mematikan fungsi `exec()`**.
-   - Atau jika Anda ingin `npm run build` otomatis dikompilasi oleh GitHub Actions sehingga Anda tidak perlu build manual di laptop.
-
----
-
-## 4. Template Opsional: GitHub Actions CI/CD (Jika Dibutuhkan)
-
-Jika Anda memutuskan menggunakan GitHub Actions, buat file `.github/workflows/deploy.yml`:
-
-```yaml
-name: Deploy to Shared Hosting
-
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
-
-    - name: Setup PHP
-      uses: shivammathur/setup-php@v2
-      with:
-        php-version: '8.2'
-
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 20
-        cache: 'npm'
-
-    - name: Install Frontend Dependencies & Build
-      run: |
-        npm ci
-        npm run build
-
-    - name: Trigger Webhook Deploy
-      run: |
-        curl -s "https://cahayaornamen.com/deploy.php?token=${{ secrets.DEPLOY_TOKEN }}"
+```bash
+cd /var/www/synbarra.com
+git status --short --branch
+git log -1 --oneline
+php -v
+composer --version
+node -v
+npm -v
+df -h /var/www/synbarra.com
+systemctl is-active php8.5-fpm
 ```
+
+Jika bukan `main` atau ada file berubah, berhenti dan periksa dulu. Jangan pakai `git reset --hard`. Jika skrip belum ada, ambil **hanya skrip** dari `main` untuk deploy pertama, tanpa mengubah checkout aktif:
+
+```bash
+git fetch origin main && target=$(git rev-parse origin/main) && git log -1 --oneline "$target" && git show "$target:scripts/deploy.sh"
+```
+
+Setelah memeriksa isi skrip dan commit tujuan, jalankan:
+
+```bash
+script=$(git show "$target:scripts/deploy.sh") && bash -c "$script" deploy "$target"
+```
+
+## 3. VPS: deploy berikutnya
+
+```bash
+cd /var/www/synbarra.com && bash /var/www/synbarra.com/scripts/deploy.sh
+```
+
+Skrip memeriksa branch dan working tree, mengambil `origin/main`, mengaktifkan maintenance, melakukan fast-forward, menginstal dependensi, membangun Vite, menjalankan migrasi, memperbarui cache, reload PHP-FPM dan membuka situs. Tidak ada seeding. Jadwal cron tetap berjalan seperti sebelumnya.
+
+## 4. Verifikasi dan pemulihan
+
+```bash
+cd /var/www/synbarra.com
+git log -1 --oneline
+php artisan migrate:status
+curl -fsS https://synbarra.com/up -o /dev/null
+curl -sS -o /dev/null -w '%{http_code}\n' https://synbarra.com/deploy.php
+```
+
+Pastikan commit sesuai, migrasi `Ran`, `/up` berhasil, dan `/deploy.php` tidak lagi tersedia (404/403). Uji halaman admin. Jika gagal sebelum `artisan up`, situs tetap dalam maintenance. Perbaiki penyebab lalu ulangi skrip. Jika pengecekan `/up` gagal, situs sudah dibuka; periksa log Laravel dan PHP-FPM. Jangan rollback database otomatis. Setelah memastikan aplikasi siap, gunakan `php artisan up` bila masih dalam maintenance.
