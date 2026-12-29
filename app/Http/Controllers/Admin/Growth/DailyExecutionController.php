@@ -81,6 +81,8 @@ class DailyExecutionController extends BaseGrowthController
     {
         $this->authorizeOwnership($item->plan);
         $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'goal_id' => ['sometimes', 'nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'completed' => ['required', 'boolean'], 'actual_duration' => ['nullable', 'integer', 'between:0,1440'],
             'notes' => ['nullable', 'string', 'max:2000'], 'obstacles' => ['nullable', 'string', 'max:2000'],
             'mit' => ['required', 'boolean'], 'priority' => ['required', 'in:low,medium,high,critical'],
@@ -92,8 +94,18 @@ class DailyExecutionController extends BaseGrowthController
             User::lockForUpdate()->findOrFail($id);
             $item = DailyPlanItem::lockForUpdate()->findOrFail($item->id);
             $task = Task::where('user_id', $id)->lockForUpdate()->findOrFail($item->task_id);
-            if ($item->rescheduled_to || $task->status === 'cancelled' || ($data['mit'] && ! $task->goal_id)) {
+            $goalId = array_key_exists('goal_id', $data) ? $data['goal_id'] : $task->goal_id;
+            if ($item->rescheduled_to || $task->status === 'cancelled' || ($data['mit'] && ! $goalId)) {
                 throw ValidationException::withMessages(['item' => 'Tugas tidak dapat diubah atau belum terhubung ke goal.']);
+            }
+            $previousGoal = $task->goal;
+            if ($goalId != $task->goal_id) {
+                if ($task->milestone_id || $task->planItems()->whereNotNull('rescheduled_to')->exists()) {
+                    throw ValidationException::withMessages(['goal_id' => 'Goal tidak dapat diganti untuk tugas dengan milestone atau riwayat penjadwalan ulang.']);
+                }
+                if ($goalId && ! Goal::where('user_id', $id)->whereNotIn('status', ['completed', 'cancelled'])->whereKey($goalId)->exists()) {
+                    throw ValidationException::withMessages(['goal_id' => 'Pilih goal aktif.']);
+                }
             }
             if ($data['completed'] && $item->plan->plan_date > Carbon::today(UserReminder::timezoneFor($id))->toDateString()) {
                 throw ValidationException::withMessages(['completed' => 'Tugas untuk tanggal mendatang belum bisa diselesaikan.']);
@@ -101,22 +113,28 @@ class DailyExecutionController extends BaseGrowthController
             if (isset($data['reschedule']) && ($data['completed'] || $item->completed_at)) {
                 throw ValidationException::withMessages(['reschedule' => 'Tugas selesai tidak dapat dijadwalkan ulang.']);
             }
+            $title = $data['title'] ?? $task->title;
             $item->update([
+                'title' => $title,
                 'mit_slot' => $execution->slot($item->plan, $data['mit'], $item->id), 'priority' => $data['priority'],
                 'estimated_duration' => $data['estimated_duration'], 'notes' => $data['notes'] ?? null,
                 'obstacles' => $data['obstacles'] ?? null, 'actual_duration' => $data['actual_duration'] ?? null,
                 'completed_at' => $data['completed'] ? ($item->completed_at ?? now()) : null,
                 'rescheduled_to' => $data['reschedule'] ?? null,
             ]);
-            if (isset($data['reschedule'])) {
-                $task->update(['priority' => $data['priority'], 'estimated_duration' => $data['estimated_duration'], 'start_date' => $data['reschedule']]);
-                $execution->attach($execution->plan($id, $data['reschedule']), $task, $data['mit'], $data['estimated_duration'], $data['priority']);
-                return;
-            }
-            $task->update(['status' => $data['completed'] ? 'completed' : ($task->status === 'completed' ? 'pending' : $task->status),
+            $task->update(['title' => $title, 'goal_id' => $goalId,
+                'status' => $data['completed'] ? 'completed' : ($task->status === 'completed' ? 'pending' : $task->status),
                 'priority' => $data['priority'], 'estimated_duration' => $data['estimated_duration'],
-                'completion_date' => $item->completed_at, 'actual_duration' => $item->actual_duration]);
-            if ($task->wasChanged('status') && $task->goal) $progress->syncAutomaticProgress($task->goal);
+                'completion_date' => $item->completed_at, 'actual_duration' => $item->actual_duration,
+                'start_date' => $data['reschedule'] ?? $task->start_date]);
+            if ($task->wasChanged('goal_id')) {
+                if ($previousGoal) $progress->syncAutomaticProgress($previousGoal);
+                $task->unsetRelation('goal');
+            }
+            if ($task->wasChanged(['status', 'goal_id']) && $task->goal) $progress->syncAutomaticProgress($task->goal);
+            if (isset($data['reschedule'])) {
+                $execution->attach($execution->plan($id, $data['reschedule']), $task, $data['mit'], $data['estimated_duration'], $data['priority']);
+            }
         });
         return back();
     }

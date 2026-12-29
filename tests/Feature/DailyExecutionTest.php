@@ -59,6 +59,30 @@ class DailyExecutionTest extends TestCase
         $this->get(route('admin.growth.daily'))->assertInertia(fn ($page) => $page->has('items', 0)->where('notes', null));
     }
 
+    public function test_check_in_can_rename_and_relink_a_priority_without_creating_another_task(): void
+    {
+        $task = Task::create(['user_id' => $this->owner->id, 'goal_id' => Goal::firstOrFail()->id,
+            'title' => 'Kirim 5 lamaran Senior Full-Stack Remote terkurasi (LinkedIn & Wellfound)', 'status' => 'in_progress']);
+        $this->post(route('admin.growth.daily.store'), [...$this->data, 'task_id' => $task->id, 'estimated_duration' => 60])->assertSessionHasNoErrors();
+        $item = DailyPlanItem::firstOrFail();
+        $url = route('admin.growth.daily.check-in', $item);
+        $goal = Goal::where('title', 'GitHub Portfolio')->firstOrFail();
+        $title = 'GitHub Portfolio – Amtech EV Case Study';
+        $payload = [...$this->data, 'completed' => false, 'title' => $title, 'goal_id' => $goal->id, 'estimated_duration' => 60];
+        $this->patch($url, [...$payload, 'title' => ' '])->assertSessionHasErrors('title');
+        $this->patch($url, [...$payload, 'goal_id' => null])->assertSessionHasErrors('item');
+        $this->patch($url, $payload)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('tasks', 1);
+        $this->assertDatabaseCount('daily_plan_items', 1);
+        $this->assertDatabaseCount('progress_logs', 0);
+        $this->assertSame('in_progress', $task->fresh()->status);
+        $this->assertSame($item->mit_slot, $item->fresh()->mit_slot);
+        $this->get(route('admin.growth.daily'))->assertInertia(fn ($page) => $page->where('items.0.title', $title)
+            ->where('items.0.task.goal.id', $goal->id)->where('items.0.estimated_duration', 60)->where('score.rate', 0));
+        $this->get(route('admin.growth.dashboard'))->assertInertia(fn ($page) => $page->where('priority_focus.0.title', $title));
+        $this->get(route('admin.growth.tasks'))->assertInertia(fn ($page) => $page->where('tasks.0.title', $title));
+    }
+
     public function test_rescheduling_keeps_history_and_weekly_review_is_editable(): void
     {
         $goal = Goal::where('title', 'Daily Listening')->firstOrFail();

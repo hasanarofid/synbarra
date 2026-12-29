@@ -14,7 +14,7 @@ const zones = Intl.supportedValuesOf?.('timeZone') ?? ['Asia/Jakarta', 'Asia/Mak
 const daily = useForm({ date: props.date, notes: props.notes });
 const reminders = useForm({ timezone: props.timezone, schedules: JSON.parse(JSON.stringify(props.reminders)) });
 const add = useForm({ date: props.date, task_id: '', title: '', goal_id: '', priority: 'high', estimated_duration: 30, mit: true });
-const check = useForm({ priority: '', estimated_duration: 30, mit: false, completed: false, actual_duration: null, notes: '', obstacles: '', reschedule: '' });
+const check = useForm({ title: '', goal_id: '', priority: '', estimated_duration: 30, mit: false, completed: false, actual_duration: null, notes: '', obstacles: '', reschedule: '' });
 const selected = ref(null);
 const visible = ref(false);
 const form = computed(() => selected.value ? check : add);
@@ -25,7 +25,7 @@ function open(item = null) {
   selected.value = item;
   form.value.reset().clearErrors();
   if (item) {
-    Object.assign(check, { priority: item.priority, estimated_duration: item.estimated_duration, mit: !!item.mit_slot,
+    Object.assign(check, { title: item.title, goal_id: item.task.goal_id ?? '', priority: item.priority, estimated_duration: item.estimated_duration, mit: !!item.mit_slot,
       completed: !!item.completed_at, actual_duration: item.actual_duration, notes: item.notes, obstacles: item.obstacles });
   } else {
     add.date = props.date;
@@ -140,7 +140,17 @@ function save() {
     </div>
     <Modal :show="visible" @close="visible = false">
       <form class="daily space-y-3 p-5 dark:bg-slate-900 dark:text-white" @submit.prevent="save">
-        <div class="flex justify-between"><h2>{{ selected?.title || 'Tambah tugas' }}</h2><button type="button" aria-label="Tutup" @click="visible = false"><X /></button></div>
+        <div class="flex justify-between"><h2>{{ selected ? 'Edit tugas & Check-in' : 'Tambah tugas' }}</h2><button type="button" aria-label="Tutup" @click="visible = false"><X /></button></div>
+        <template v-if="selected">
+          <label>Judul tugas<input v-model.trim="check.title" maxlength="255" required /></label>
+          <label>Goal / aksi Mandala
+            <select v-model="check.goal_id" :required="check.mit" :disabled="!!selected.task.milestone_id">
+              <option value="">Tanpa goal</option>
+              <option v-if="selected.task.goal && !goals.some(g => g.id === selected.task.goal_id)" :value="selected.task.goal_id">{{ selected.task.goal.title }}</option>
+              <option v-for="goal in goals" :key="goal.id" :value="goal.id">{{ goal.mandala_area?.name }} · {{ goal.title }}</option>
+            </select>
+          </label>
+        </template>
         <template v-if="!selected">
           <label>Action Plans<select v-model="add.task_id" @change="selectTask"><option value="">Buat tugas dari goal</option><option v-for="task in tasks" :key="task.id" :value="task.id">{{ task.title }}</option></select></label>
           <template v-if="!add.task_id">
