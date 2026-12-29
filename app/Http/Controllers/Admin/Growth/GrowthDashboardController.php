@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin\Growth;
 
-use App\Models\Growth\Asset;
 use App\Models\Growth\FinancialRecord;
 use App\Models\Growth\Goal;
 use App\Models\Growth\Habit;
@@ -11,7 +10,7 @@ use App\Models\Growth\MandalaArea;
 use App\Models\Growth\ProgressLog;
 use App\Models\Growth\Task;
 use App\Models\Growth\Vision;
-use App\Services\Growth\GrowthProgressService;
+use App\Services\Growth\PersonalFinanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -22,15 +21,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class GrowthDashboardController extends BaseGrowthController
 {
-    public function index(Request $request, GrowthProgressService $progressService): Response
+    public function index(Request $request, PersonalFinanceService $finance): Response
     {
         $user = $request->user();
         $vision = $this->resolveActiveVision($request);
         $today = Carbon::today();
+        $period = $finance->month($user->id, $vision?->year);
         $weekStart = $today->copy()->startOfWeek();
         $weekEnd = $today->copy()->endOfWeek();
-        $monthStart = $today->copy()->startOfMonth();
-        $monthEnd = $today->copy()->endOfMonth();
 
         $lifeAreas = $vision
             ? MandalaArea::where('user_id', $user->id)->where('vision_id', $vision->id)
@@ -60,36 +58,32 @@ class GrowthDashboardController extends BaseGrowthController
         $lifeAreas->loadCount(['goals' => fn ($q) => $q->where('status', '!=', 'cancelled')
             ->when($actionIds->isNotEmpty(), fn ($q) => $q->whereIn('id', $actionIds))]);
 
-        $tasksCompletedWeek = Task::where('user_id', $user->id)
+        $tasks = Task::where('user_id', $user->id)->when($vision, fn ($q) => $q->where(fn ($q) => $q
+            ->whereIn('goal_id', (clone $goalsQuery)->select('id'))
+            ->orWhere(fn ($q) => $q->whereNull('goal_id')->whereYear('due_date', $vision->year))));
+        $tasksCompletedWeek = (clone $tasks)
             ->where('status', 'completed')
             ->whereBetween('completion_date', [$weekStart, $weekEnd])
             ->count();
-        $tasksPending = Task::where('user_id', $user->id)
+        $tasksPending = (clone $tasks)
             ->whereIn('status', ['pending', 'in_progress'])
             ->count();
 
-        $activeHabits = Habit::where('user_id', $user->id)->where('is_active', true)->get();
-        $habitLogsWeek = HabitLog::where('user_id', $user->id)
-            ->whereBetween('log_date', [$weekStart->toDateString(), $weekEnd->toDateString()])
-            ->where('status', 'completed')
-            ->count();
-        $expectedHabitSlots = max(1, $activeHabits->count() * $today->dayOfWeekIso);
-        $habitCompletionRate = min(100, round(($habitLogsWeek / $expectedHabitSlots) * 100, 1));
-
-        $monthlyIncome = (float) FinancialRecord::where('user_id', $user->id)
-            ->where('type', 'income')
-            ->whereBetween('record_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->sum('amount');
-        $monthlyExpenses = (float) FinancialRecord::where('user_id', $user->id)
-            ->where('type', 'expense')
-            ->whereBetween('record_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->sum('amount');
-        $monthlySavings = (float) FinancialRecord::where('user_id', $user->id)
-            ->whereIn('type', ['savings', 'investment'])
-            ->whereBetween('record_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->sum('amount');
-        $totalAssets = (float) Asset::where('user_id', $user->id)->where('asset_type', 'asset')->sum('amount');
-        $totalLiabilities = (float) Asset::where('user_id', $user->id)->where('asset_type', 'liability')->sum('amount');
+        $activeHabits = Habit::where('user_id', $user->id)->where('is_active', true)
+            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $today))
+            ->with(['logs' => fn ($q) => $q->whereBetween('log_date', [$weekStart->toDateString(), $today->toDateString()])])->get();
+        $expectedHabitSlots = $completedSlots = 0;
+        foreach ($activeHabits as $habit) {
+            $days = $weekStart->daysUntil($today)->filter(fn ($day) => (! $habit->start_date || $day >= $habit->start_date)
+                && ($habit->frequency !== 'weekdays' || $day->isWeekday()));
+            $slots = $habit->frequency === 'weekly' ? $habit->target_count : $days->count();
+            $expectedHabitSlots += $slots;
+            $completedSlots += min($slots, $habit->logs->filter(fn ($log) => $log->status === 'completed'
+                && ($habit->frequency !== 'weekdays' || $log->log_date->isWeekday())
+                && (! $habit->start_date || $log->log_date >= $habit->start_date))->count());
+        }
+        $habitCompletionRate = $expectedHabitSlots ? round($completedSlots / $expectedHabitSlots * 100, 1) : 0;
 
         $upcomingDeadlines = (clone $goalsQuery)
             ->whereNotIn('status', ['completed', 'cancelled'])
@@ -106,8 +100,9 @@ class GrowthDashboardController extends BaseGrowthController
             ->take(6)
             ->get();
 
-        $priorityFocus = Task::where('user_id', $user->id)
+        $priorityFocus = (clone $tasks)
             ->whereIn('status', ['pending', 'in_progress'])
+            ->where(fn ($q) => $q->whereNull('start_date')->orWhereDate('start_date', '<=', $today))
             ->orderByDesc('is_priority_focus')
             ->orderByRaw("CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END")
             ->orderBy('due_date')
@@ -136,13 +131,7 @@ class GrowthDashboardController extends BaseGrowthController
                 'habit_completion_rate' => $habitCompletionRate,
                 'active_habits_count' => $activeHabits->count(),
             ],
-            'financial_overview' => [
-                'monthly_income' => $monthlyIncome,
-                'monthly_expenses' => $monthlyExpenses,
-                'savings' => $monthlySavings,
-                'total_assets' => $totalAssets,
-                'net_worth' => $totalAssets - $totalLiabilities,
-            ],
+            'financial_overview' => $period['metrics'] + ['month' => $period['month'], 'savings' => $period['metrics']['monthly_savings']],
             'upcoming_deadlines' => $upcomingDeadlines,
             'recent_activities' => $recentActivities,
             'priority_focus' => $priorityFocus,
@@ -158,7 +147,10 @@ class GrowthDashboardController extends BaseGrowthController
             ? MandalaArea::where('user_id', $user->id)->where('vision_id', $vision->id)->where('status', 'active')->orderBy('position')->get()
             : collect();
 
-        $progressTimeline = ProgressLog::where('user_id', $user->id)
+        $actionIds = $areas->toBase()->flatMap(fn ($area) => $area->actionGoalIds());
+        $goals = Goal::where('user_id', $user->id)->when($vision, fn ($q) => $q->where('vision_id', $vision->id))
+            ->when($actionIds->isNotEmpty(), fn ($q) => $q->whereIn('id', $actionIds))->where('status', '!=', 'cancelled');
+        $progressTimeline = ProgressLog::where('user_id', $user->id)->whereIn('goal_id', (clone $goals)->select('id'))
             ->orderBy('logged_at')
             ->with('goal:id,title')
             ->get()
@@ -170,7 +162,8 @@ class GrowthDashboardController extends BaseGrowthController
             ])
             ->values();
 
-        $cashflowSeries = FinancialRecord::where('user_id', $user->id)
+        $cashflowSeries = FinancialRecord::where('user_id', $user->id)->where('is_personal', true)
+            ->when($vision, fn ($q) => $q->whereYear('record_date', $vision->year))
             ->orderBy('record_date')
             ->get()
             ->groupBy(fn ($r) => $r->record_date->format('Y-m'))
@@ -195,9 +188,9 @@ class GrowthDashboardController extends BaseGrowthController
             ->values();
 
         $goalsSummary = [
-            'total' => Goal::where('user_id', $user->id)->when($vision, fn ($q) => $q->where('vision_id', $vision->id))->count(),
-            'completed' => Goal::where('user_id', $user->id)->when($vision, fn ($q) => $q->where('vision_id', $vision->id))->where('status', 'completed')->count(),
-            'in_progress' => Goal::where('user_id', $user->id)->when($vision, fn ($q) => $q->where('vision_id', $vision->id))->where('status', 'in_progress')->count(),
+            'total' => (clone $goals)->count(),
+            'completed' => (clone $goals)->where('status', 'completed')->count(),
+            'in_progress' => (clone $goals)->where('status', 'in_progress')->count(),
         ];
 
         return Inertia::render('Admin/Growth/Reports', [
@@ -213,7 +206,12 @@ class GrowthDashboardController extends BaseGrowthController
     public function exportCsv(Request $request): StreamedResponse
     {
         $user = $request->user();
-        $goals = Goal::where('user_id', $user->id)->with('mandalaArea:id,name')->orderBy('due_date')->get();
+        $vision = $this->resolveActiveVision($request);
+        $ids = $vision?->mandalaAreas()->where('user_id', $request->user()->id)->where('status', 'active')->get()
+            ->toBase()->flatMap(fn ($area) => $area->actionGoalIds());
+        $goals = Goal::where('user_id', $request->user()->id)->when($vision, fn ($q) => $q->where('vision_id', $vision->id))
+            ->when($ids?->isNotEmpty(), fn ($q) => $q->whereIn('id', $ids))->where('status', '!=', 'cancelled')
+            ->with('mandalaArea:id,name,color')->orderBy('due_date')->get();
 
         return response()->streamDownload(function () use ($goals) {
             $out = fopen('php://output', 'w');

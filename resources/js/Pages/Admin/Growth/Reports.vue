@@ -56,7 +56,7 @@ const printPdf = () => {
 
         <div class="flex items-center gap-2 print:hidden">
           <a
-            :href="route('admin.growth.reports.export-csv')"
+            :href="route('admin.growth.reports.export-csv', { year: vision?.year })"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
           >
             <Download class="w-4 h-4" />
@@ -126,7 +126,7 @@ const printPdf = () => {
             <div v-for="c in cashflow_series" :key="c.month" class="space-y-1 text-xs">
               <div class="flex justify-between font-semibold">
                 <span>{{ c.month }}</span>
-                <span class="text-emerald-600">+{{ c.income.toLocaleString('id-ID') }} / <span class="text-rose-600">-{{ c.expense.toLocaleString('id-ID') }}</span></span>
+                <span class="text-emerald-600">+Rp {{ c.income.toLocaleString('id-ID') }} / <span class="text-rose-600">-Rp {{ c.expense.toLocaleString('id-ID') }}</span></span>
               </div>
               <div class="flex gap-1 h-2.5">
                 <div class="bg-emerald-500 rounded-l-full" :style="{ width: ((c.income / maxCashflow) * 100) + '%' }"></div>

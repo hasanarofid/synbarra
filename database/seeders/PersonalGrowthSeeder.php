@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Growth\Asset;
-use App\Models\Growth\FinancialRecord;
 use App\Models\Growth\Goal;
 use App\Models\Growth\Habit;
 use App\Models\Growth\HabitLog;
@@ -304,66 +302,6 @@ class PersonalGrowthSeeder extends Seeder
                     }
                 }
             }
-        }
-
-        // Seed Personal Financial Records & Assets (strictly separated from Synbarra corporate accounting)
-        if (FinancialRecord::where('user_id', $user->id)->count() === 0) {
-            $monthStart = Carbon::today()->startOfMonth();
-            FinancialRecord::create([
-                'user_id' => $user->id,
-                'type' => 'income',
-                'category' => 'salary',
-                'title' => 'Gaji / Retainer Engineering Bulanan',
-                'amount' => 18000000,
-                'record_date' => $monthStart->copy()->addDays(1)->toDateString(),
-                'is_personal' => true,
-            ]);
-            FinancialRecord::create([
-                'user_id' => $user->id,
-                'type' => 'income',
-                'category' => 'freelance_income',
-                'title' => 'Dividen / Proyek Freelance Pribadi',
-                'amount' => 6500000,
-                'record_date' => $monthStart->copy()->addDays(10)->toDateString(),
-                'is_personal' => true,
-            ]);
-            FinancialRecord::create([
-                'user_id' => $user->id,
-                'type' => 'expense',
-                'category' => 'living_expenses',
-                'title' => 'Kebutuhan Keluarga & Rumah Tangga',
-                'amount' => 8500000,
-                'record_date' => $monthStart->copy()->addDays(5)->toDateString(),
-                'is_personal' => true,
-            ]);
-            FinancialRecord::create([
-                'user_id' => $user->id,
-                'type' => 'savings',
-                'category' => 'savings',
-                'title' => 'Alokasi Dana Darurat Bulanan',
-                'amount' => 5000000,
-                'record_date' => $monthStart->copy()->addDays(6)->toDateString(),
-                'is_personal' => true,
-            ]);
-        }
-
-        if (Asset::where('user_id', $user->id)->count() === 0) {
-            Asset::create([
-                'user_id' => $user->id,
-                'name' => 'Tabungan Dana Darurat',
-                'asset_type' => 'asset',
-                'category' => 'emergency_fund',
-                'amount' => 25000000,
-                'valuation_date' => Carbon::today()->toDateString(),
-            ]);
-            Asset::create([
-                'user_id' => $user->id,
-                'name' => 'Reksa Dana & SBN',
-                'asset_type' => 'asset',
-                'category' => 'investment',
-                'amount' => 35000000,
-                'valuation_date' => Carbon::today()->toDateString(),
-            ]);
         }
 
         if (JournalEntry::where('user_id', $user->id)->count() === 0) {

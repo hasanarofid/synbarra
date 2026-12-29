@@ -205,7 +205,7 @@ const toggleTask = (taskId) => {
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-base font-bold text-slate-900 dark:text-white">Financial Overview</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Keuangan pribadi (terpisah dari bisnis)</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Keuangan pribadi · {{ financial_overview.month }}</p>
               </div>
               <Wallet class="w-5 h-5 text-emerald-600" />
             </div>
@@ -235,7 +235,7 @@ const toggleTask = (taskId) => {
           </div>
 
           <Link
-            :href="route('admin.growth.finance')"
+            :href="route('admin.growth.finance', { month: financial_overview.month })"
             class="mt-5 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
           >
             <span>Kelola Financial Freedom</span>
@@ -254,21 +254,23 @@ const toggleTask = (taskId) => {
               <p class="text-xs text-slate-500 dark:text-slate-400">Progress dinamis berdasarkan goal tiap area</p>
             </div>
           </div>
-          <Link :href="route('admin.growth.mandala')" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
+          <Link :href="route('admin.growth.mandala', { year: vision?.year })" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
             <span>Buka Mandala 3×3</span>
             <ArrowRight class="w-3.5 h-3.5" />
           </Link>
         </div>
 
         <div v-if="life_areas.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div
+          <Link
             v-for="area in life_areas"
             :key="area.id"
+            :href="route('admin.growth.goals', { year: vision?.year, area_id: area.id })"
+            :style="area.priority === 1 ? { borderTop: `4px solid ${area.color}` } : {}"
             class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:border-teal-400 transition"
           >
             <div class="flex items-center justify-between gap-2 mb-2">
               <span class="text-sm font-bold text-slate-800 dark:text-slate-100 truncate">{{ area.name }}</span>
-              <span class="text-xs font-extrabold text-teal-700 dark:text-[#00F1DE]">{{ Math.round(area.current_progress) }}%</span>
+              <span class="text-xs font-extrabold text-teal-700 dark:text-[#00F1DE]">{{ area.current_progress }}%</span>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mb-2">
               <div
@@ -277,9 +279,9 @@ const toggleTask = (taskId) => {
               ></div>
             </div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
-              {{ area.goals_count }} goal aktif &bull; {{ area.annual_target }}
+              {{ area.goals_count }} goal &bull; {{ area.annual_target }}
             </p>
-          </div>
+          </Link>
         </div>
         <div v-else class="py-8 text-center text-sm text-slate-500">
           Belum ada Mandala Area aktif.
@@ -294,7 +296,7 @@ const toggleTask = (taskId) => {
               <Clock class="w-4 h-4 text-amber-500" />
               <span>Upcoming Deadlines</span>
             </h2>
-            <Link :href="route('admin.growth.goals')" class="text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
+            <Link :href="route('admin.growth.goals', { year: vision?.year })" class="text-xs font-semibold text-teal-700 dark:text-[#04D2C5] hover:underline">
               Kelola Goals
             </Link>
           </div>

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import RupiahInput from '@/Components/RupiahInput.vue';
 import { TrendingUp, History } from '@lucide/vue';
 
 const props = defineProps({
@@ -13,6 +14,7 @@ const props = defineProps({
 const selectedGoalId = ref(props.selected_goal_id || (props.goals?.[0]?.id ?? ''));
 
 const activeGoal = computed(() => props.goals.find((g) => g.id === Number(selectedGoalId.value)));
+const isRupiah = computed(() => ['IDR', 'RP', 'RUPIAH'].includes(activeGoal.value?.unit?.trim().toUpperCase()));
 
 const form = useForm({
   new_percentage: activeGoal.value?.progress_percentage ?? 0,
@@ -76,16 +78,17 @@ const chartPoints = computed(() => {
             <label class="block text-xs font-semibold mb-1">Pilih Goal</label>
             <select :value="selectedGoalId" @change="selectGoal($event.target.value)" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs">
               <option value="">Semua Goals</option>
-              <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.title }} ({{ Math.round(g.progress_percentage) }}%)</option>
+              <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.title }} ({{ g.progress_percentage }}%)</option>
             </select>
           </div>
           <div v-if="activeGoal?.goal_type === 'measurable' && activeGoal?.target_value">
-            <label class="block text-xs font-semibold mb-1">Nilai Baru (Target: {{ activeGoal.target_value }} {{ activeGoal.unit }})</label>
-            <input v-model.number="form.new_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Nilai Baru (Target: {{ isRupiah ? 'Rp ' + activeGoal.target_value.toLocaleString('id-ID') : `${activeGoal.target_value} ${activeGoal.unit}` }})</label>
+            <RupiahInput v-if="isRupiah" v-model="form.new_value" aria-label="Nilai Baru" />
+            <input v-else v-model.number="form.new_value" type="number" min="0" step="0.01" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
           </div>
-          <div>
+          <div v-else>
             <label class="block text-xs font-semibold mb-1">Persentase Baru (%)</label>
-            <input v-model.number="form.new_percentage" type="number" min="0" max="100" step="0.5" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+            <input v-model.number="form.new_percentage" type="number" min="0" max="100" step="0.01" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Catatan</label>
@@ -132,7 +135,7 @@ const chartPoints = computed(() => {
                     <td class="py-2.5 pr-3 whitespace-nowrap text-slate-500">{{ log.logged_at?.slice(0, 10) }}</td>
                     <td class="py-2.5 pr-3 font-semibold text-slate-800 dark:text-slate-100">{{ log.goal?.title }}</td>
                     <td class="py-2.5 pr-3 font-bold text-emerald-600 whitespace-nowrap">
-                      {{ Math.round(log.previous_percentage) }}% &rarr; {{ Math.round(log.new_percentage) }}%
+                      {{ log.previous_percentage }}% &rarr; {{ log.new_percentage }}%
                     </td>
                     <td class="py-2.5 pr-3 uppercase text-[10px] text-slate-500">{{ log.source }}</td>
                     <td class="py-2.5 text-slate-600 dark:text-slate-300">{{ log.notes || '-' }}</td>

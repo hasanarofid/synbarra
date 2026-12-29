@@ -1,11 +1,14 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import RupiahInput from '@/Components/RupiahInput.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { Wallet, Plus, Trash2, ShieldCheck, X } from '@lucide/vue';
 
 const props = defineProps({
   month: String,
+  default_date: String,
+  categories: Object,
   records: Array,
   assets: Array,
   financial_goals: Array,
@@ -20,7 +23,7 @@ const recordForm = useForm({
   category: 'salary',
   title: '',
   amount: '',
-  record_date: new Date().toISOString().slice(0, 10),
+  record_date: props.default_date,
   notes: '',
 });
 
@@ -29,17 +32,25 @@ const assetForm = useForm({
   asset_type: 'asset',
   category: 'emergency_fund',
   amount: '',
-  valuation_date: new Date().toISOString().slice(0, 10),
+  valuation_date: props.default_date,
   notes: '',
 });
 
-const formatCurrency = (val) => new Intl.NumberFormat('id-ID', {
+watch(() => recordForm.type, type => { recordForm.category = Object.keys(props.categories[type])[0]; });
+watch(() => props.month, () => {
+  recordForm.record_date = props.default_date;
+  assetForm.valuation_date = props.default_date;
+});
+
+const currency = new Intl.NumberFormat('id-ID', {
   style: 'currency',
   currency: 'IDR',
   maximumFractionDigits: 0,
-}).format(val || 0);
+});
+const formatCurrency = val => currency.format(val || 0);
 
 const changeMonth = (m) => {
+  if (!m) return;
   router.get(route('admin.growth.finance'), { month: m }, { preserveScroll: true });
 };
 
@@ -105,7 +116,7 @@ const deleteAsset = (a) => {
       </div>
 
       <!-- KPI Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 break-words">
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
           <p class="text-[11px] uppercase text-slate-400 font-semibold">Income</p>
           <p class="text-lg font-extrabold text-emerald-600 mt-1">{{ formatCurrency(metrics.monthly_income) }}</p>
@@ -119,10 +130,10 @@ const deleteAsset = (a) => {
           <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">{{ formatCurrency(metrics.monthly_cashflow) }}</p>
         </div>
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] uppercase text-slate-400 font-semibold">Savings Rate</p>
+          <p class="text-[11px] uppercase text-slate-400 font-semibold">Tabungan &amp; investasi / pendapatan</p>
           <p class="text-lg font-extrabold text-teal-600 dark:text-[#04D2C5] mt-1">{{ metrics.savings_rate }}%</p>
         </div>
-        <div class="col-span-2 lg:col-span-1 bg-[#01232B] text-white rounded-2xl p-4 border border-[#0A3B43]">
+        <div class="sm:col-span-2 xl:col-span-1 bg-[#01232B] text-white rounded-2xl p-4 border border-[#0A3B43]">
           <p class="text-[11px] uppercase text-[#00F1DE] font-semibold">Net Worth</p>
           <p class="text-lg font-extrabold mt-1">{{ formatCurrency(metrics.net_worth) }}</p>
         </div>
@@ -130,7 +141,7 @@ const deleteAsset = (a) => {
 
       <!-- Transactions + Assets -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800">
+        <div class="min-w-0 lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800">
           <h2 class="text-sm font-bold mb-4">Transaksi Bulan {{ month }}</h2>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
@@ -147,7 +158,7 @@ const deleteAsset = (a) => {
                 <tr v-for="r in records" :key="r.id">
                   <td class="py-2.5 pr-3 text-slate-500 whitespace-nowrap">{{ r.record_date }}</td>
                   <td class="py-2.5 pr-3 font-semibold">{{ r.title }}</td>
-                  <td class="py-2.5 pr-3 capitalize text-slate-500">{{ r.category.replace('_', ' ') }}</td>
+                  <td class="py-2.5 pr-3 text-slate-500">{{ categories[r.type]?.[r.category] || r.category }}</td>
                   <td class="py-2.5 pr-3 text-right font-bold whitespace-nowrap" :class="r.type === 'expense' ? 'text-rose-600' : 'text-emerald-600'">
                     {{ r.type === 'expense' ? '-' : '+' }}{{ formatCurrency(r.amount) }}
                   </td>
@@ -163,11 +174,13 @@ const deleteAsset = (a) => {
 
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
           <h2 class="text-sm font-bold">Aset &amp; Liabilitas</h2>
+          <p class="text-xs text-slate-500">Valuasi sejak Januari hingga {{ month }}. Saldo tahun lalu tidak dibawa otomatis.</p>
+          <p v-if="!assets.length" class="text-xs text-slate-500">Belum ada aset atau utang untuk periode ini.</p>
           <div class="space-y-2.5">
-            <div v-for="a in assets" :key="a.id" class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs">
+            <div v-for="a in assets" :key="a.id" class="flex flex-wrap gap-2 items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-xs break-words">
               <div>
                 <p class="font-bold">{{ a.name }}</p>
-                <p class="text-[10px] uppercase text-slate-400">{{ a.asset_type }} &bull; {{ a.category }}</p>
+                <p class="text-[10px] uppercase text-slate-400">{{ a.asset_type }} &bull; {{ a.category }} &bull; {{ a.valuation_date }}</p>
               </div>
               <div class="flex items-center gap-2">
                 <span class="font-extrabold" :class="a.asset_type === 'liability' ? 'text-rose-600' : 'text-emerald-600'">
@@ -182,12 +195,12 @@ const deleteAsset = (a) => {
 
       <!-- Record Modal -->
       <div v-if="showRecordModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" @click.self="showRecordModal = false">
-        <form @submit.prevent="submitRecord" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <form @submit.prevent="submitRecord" class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold">Catat Keuangan Pribadi</h3>
             <button type="button" @click="showRecordModal = false"><X class="w-4 h-4" /></button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold mb-1">Tipe</label>
               <select v-model="recordForm.type" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
@@ -200,15 +213,7 @@ const deleteAsset = (a) => {
             <div>
               <label class="block text-xs font-semibold mb-1">Kategori</label>
               <select v-model="recordForm.category" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
-                <option value="salary">Salary</option>
-                <option value="freelance_income">Freelance Income</option>
-                <option value="synbarra_income">Synbarra Income (Personal Draw)</option>
-                <option value="saas_income">SaaS Income</option>
-                <option value="investment_income">Investment Income</option>
-                <option value="living_expenses">Living Expenses</option>
-                <option value="business_expenses">Business Expenses</option>
-                <option value="savings">Savings</option>
-                <option value="investment_contributions">Investment Contributions</option>
+                <option v-for="(label, key) in categories[recordForm.type]" :key="key" :value="key">{{ label }}</option>
               </select>
             </div>
           </div>
@@ -216,10 +221,10 @@ const deleteAsset = (a) => {
             <label class="block text-xs font-semibold mb-1">Judul</label>
             <input v-model="recordForm.title" type="text" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold mb-1">Nominal (IDR)</label>
-              <input v-model.number="recordForm.amount" type="number" min="0" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+              <label for="record-amount" class="block text-xs font-semibold mb-1">Nominal (IDR)</label>
+              <RupiahInput id="record-amount" v-model="recordForm.amount" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Tanggal</label>
@@ -228,14 +233,15 @@ const deleteAsset = (a) => {
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" @click="showRecordModal = false" class="px-4 py-2 rounded-xl text-xs">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#01232B] text-[#00F1DE] text-xs font-bold">Simpan</button>
+            <button type="submit" :disabled="recordForm.processing" class="px-4 py-2 rounded-xl bg-[#01232B] text-[#00F1DE] text-xs font-bold">Simpan</button>
           </div>
+          <p v-for="error in recordForm.errors" :key="error" role="alert" class="text-sm text-rose-600">{{ error }}</p>
         </form>
       </div>
 
       <!-- Asset Modal -->
       <div v-if="showAssetModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" @click.self="showAssetModal = false">
-        <form @submit.prevent="submitAsset" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <form @submit.prevent="submitAsset" class="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold">Tambah Aset / Liabilitas</h3>
             <button type="button" @click="showAssetModal = false"><X class="w-4 h-4" /></button>
@@ -257,10 +263,10 @@ const deleteAsset = (a) => {
               <input v-model="assetForm.category" type="text" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold mb-1">Nilai (IDR)</label>
-              <input v-model.number="assetForm.amount" type="number" min="0" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+              <label for="asset-amount" class="block text-xs font-semibold mb-1">Nilai (IDR)</label>
+              <RupiahInput id="asset-amount" v-model="assetForm.amount" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Tanggal Valuasi</label>
@@ -269,8 +275,9 @@ const deleteAsset = (a) => {
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" @click="showAssetModal = false" class="px-4 py-2 rounded-xl text-xs">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#01232B] text-[#00F1DE] text-xs font-bold">Simpan</button>
+            <button type="submit" :disabled="assetForm.processing" class="px-4 py-2 rounded-xl bg-[#01232B] text-[#00F1DE] text-xs font-bold">Simpan</button>
           </div>
+          <p v-for="error in assetForm.errors" :key="error" role="alert" class="text-sm text-rose-600">{{ error }}</p>
         </form>
       </div>
     </div>

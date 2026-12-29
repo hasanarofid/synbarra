@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import RupiahInput from '@/Components/RupiahInput.vue';
 import { Target, Plus, Copy, Trash2, TrendingUp, CheckCircle2, Edit3, X, ListPlus } from '@lucide/vue';
 
 const props = defineProps({
@@ -17,6 +18,8 @@ const showMilestoneModal = ref(false);
 const showConvertModal = ref(false);
 const activeGoal = ref(null);
 const editingGoal = ref(null);
+const isRupiah = unit => ['IDR', 'RP', 'RUPIAH'].includes(unit?.trim().toUpperCase());
+const formatValue = (value, unit) => isRupiah(unit) ? `Rp ${value.toLocaleString('id-ID')}` : value;
 
 const filterForm = ref({
   area_id: props.filters?.area_id || '',
@@ -229,7 +232,7 @@ const deleteGoal = (g) => {
                   {{ g.status.replace('_', ' ') }}
                 </span>
               </div>
-              <span class="text-sm font-extrabold text-teal-700 dark:text-[#00F1DE]">{{ Math.round(g.progress_percentage) }}%</span>
+              <span class="text-sm font-extrabold text-teal-700 dark:text-[#00F1DE]">{{ g.progress_percentage }}%</span>
             </div>
 
             <h3 class="text-base font-bold text-slate-900 dark:text-white mt-3">{{ g.title }}</h3>
@@ -242,9 +245,9 @@ const deleteGoal = (g) => {
               <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div class="h-full bg-teal-600 dark:bg-[#04D2C5] rounded-full transition-all" :style="{ width: Math.min(100, g.progress_percentage) + '%' }"></div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+              <div class="flex flex-wrap gap-1 items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
                 <span v-if="g.goal_type === 'measurable' && g.target_value">
-                  {{ g.current_value }} / {{ g.target_value }} {{ g.unit }}
+                  {{ formatValue(g.current_value, g.unit) }} / {{ formatValue(g.target_value, g.unit) }} {{ isRupiah(g.unit) ? '' : g.unit }}
                 </span>
                 <span v-else>Non-measurable ({{ g.progress_mode }})</span>
                 <span v-if="g.due_date">Due: {{ g.due_date }}</span>
@@ -351,13 +354,15 @@ const deleteGoal = (g) => {
           </div>
 
           <div v-if="goalForm.goal_type === 'measurable'" class="grid grid-cols-3 gap-3">
-            <div>
+            <div v-if="!editingGoal">
               <label class="block text-xs font-semibold mb-1">Nilai Awal</label>
-              <input v-model.number="goalForm.current_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+              <RupiahInput v-if="isRupiah(goalForm.unit)" v-model="goalForm.current_value" aria-label="Nilai Awal" />
+              <input v-else v-model.number="goalForm.current_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Target Nilai</label>
-              <input v-model.number="goalForm.target_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+              <RupiahInput v-if="isRupiah(goalForm.unit)" v-model="goalForm.target_value" aria-label="Target Nilai" />
+              <input v-else v-model.number="goalForm.target_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Satuan (Unit)</label>
@@ -413,12 +418,13 @@ const deleteGoal = (g) => {
           <h3 class="text-base font-bold">Update Progress: {{ activeGoal?.title }}</h3>
           <p class="text-xs text-slate-500">Setiap update akan disimpan sebagai catatan historis baru di `progress_logs`.</p>
           <div v-if="activeGoal?.goal_type === 'measurable' && activeGoal?.target_value">
-            <label class="block text-xs font-semibold mb-1">Nilai Saat Ini (Target: {{ activeGoal.target_value }} {{ activeGoal.unit }})</label>
-            <input v-model.number="progressForm.new_value" type="number" step="0.01" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+            <label class="block text-xs font-semibold mb-1">Nilai Saat Ini (Target: {{ formatValue(activeGoal.target_value, activeGoal.unit) }} {{ isRupiah(activeGoal.unit) ? '' : activeGoal.unit }})</label>
+            <RupiahInput v-if="isRupiah(activeGoal.unit)" v-model="progressForm.new_value" aria-label="Nilai Saat Ini" />
+            <input v-else v-model.number="progressForm.new_value" type="number" min="0" step="0.01" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
           </div>
-          <div>
+          <div v-else>
             <label class="block text-xs font-semibold mb-1">Persentase Progress (%)</label>
-            <input v-model.number="progressForm.new_percentage" type="number" min="0" max="100" step="0.5" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
+            <input v-model.number="progressForm.new_percentage" type="number" min="0" max="100" step="0.01" required class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Catatan Kemajuan</label>

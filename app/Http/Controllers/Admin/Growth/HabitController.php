@@ -29,7 +29,7 @@ class HabitController extends BaseGrowthController
             ->get()
             ->map(function (Habit $habit) use ($today, $weekStart, $monthStart, $progressService) {
                 $streaks = $progressService->calculateHabitStreaks($habit);
-                $todayLog = $habit->logs->firstWhere('log_date', $today);
+                $todayLog = $habit->logs->first(fn ($log) => $log->log_date->isSameDay($today));
                 $weekCompleted = $habit->logs->filter(fn ($l) => $l->log_date >= $weekStart && $l->status === 'completed')->count();
                 $monthCompleted = $habit->logs->filter(fn ($l) => $l->log_date >= $monthStart && $l->status === 'completed')->count();
 
@@ -43,7 +43,8 @@ class HabitController extends BaseGrowthController
                 ]);
             });
 
-        $activeHabits = $habits->where('is_active', true);
+        $activeHabits = $habits->filter(fn ($h) => $h['is_active'] && (! $h['start_date'] || $h['start_date'] <= $today->toDateString())
+            && (! $h['end_date'] || $h['end_date'] >= $today->toDateString()) && ($h['frequency'] !== 'weekdays' || $today->isWeekday()));
         $dailyDone = $activeHabits->where('today_status', 'completed')->count();
         $dailyRate = $activeHabits->count() > 0 ? round(($dailyDone / $activeHabits->count()) * 100, 1) : 0;
 

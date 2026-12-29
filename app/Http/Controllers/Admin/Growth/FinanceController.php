@@ -5,56 +5,37 @@ namespace App\Http\Controllers\Admin\Growth;
 use App\Models\Growth\Asset;
 use App\Models\Growth\FinancialRecord;
 use App\Models\Growth\Goal;
+use App\Services\Growth\PersonalFinanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FinanceController extends BaseGrowthController
 {
-    public function index(Request $request): Response
+    private const CATEGORIES = [
+        'income' => ['salary' => 'Gaji', 'freelance_income' => 'Freelance', 'synbarra_income' => 'Synbarra (pribadi)', 'saas_income' => 'SaaS', 'investment_income' => 'Hasil investasi'],
+        'expense' => ['living_expenses' => 'Kebutuhan hidup', 'business_expenses' => 'Biaya usaha pribadi'],
+        'savings' => ['savings' => 'Tabungan'],
+        'investment' => ['investment_contributions' => 'Setoran investasi'],
+    ];
+
+    public function index(Request $request, PersonalFinanceService $finance): Response
     {
         $user = $request->user();
-        $month = $request->input('month', Carbon::today()->format('Y-m'));
-        $monthStart = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
-        $monthEnd = $monthStart->copy()->endOfMonth();
-
-        $records = FinancialRecord::where('user_id', $user->id)
-            ->whereBetween('record_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
-            ->orderByDesc('record_date')
-            ->get();
-
-        $income = (float) $records->where('type', 'income')->sum('amount');
-        $expenses = (float) $records->where('type', 'expense')->sum('amount');
-        $savings = (float) $records->whereIn('type', ['savings', 'investment'])->sum('amount');
-        $cashflow = $income - $expenses;
-        $savingsRate = $income > 0 ? round((($savings + max(0, $cashflow - $savings)) / $income) * 100, 1) : 0;
-
-        $assets = Asset::where('user_id', $user->id)->orderByDesc('amount')->get();
-        $totalAssets = (float) $assets->where('asset_type', 'asset')->sum('amount');
-        $totalLiabilities = (float) $assets->where('asset_type', 'liability')->sum('amount');
+        $validated = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $period = $finance->month($user->id, $this->resolveActiveVision($request)?->year, $validated['month'] ?? null);
 
         $financialGoals = Goal::where('user_id', $user->id)
+            ->whereHas('vision', fn ($q) => $q->where('year', substr($period['month'], 0, 4)))
             ->whereHas('mandalaArea', fn ($q) => $q->where('slug', 'like', '%financial%'))
             ->orderBy('due_date')
             ->get();
 
-        return Inertia::render('Admin/Growth/FinancialFreedom', [
-            'month' => $month,
-            'records' => $records,
-            'assets' => $assets,
+        return Inertia::render('Admin/Growth/FinancialFreedom', $period + [
+            'categories' => self::CATEGORIES,
             'financial_goals' => $financialGoals,
-            'metrics' => [
-                'monthly_income' => $income,
-                'monthly_expenses' => $expenses,
-                'monthly_savings' => $savings,
-                'monthly_cashflow' => $cashflow,
-                'savings_rate' => $savingsRate,
-                'total_assets' => $totalAssets,
-                'total_liabilities' => $totalLiabilities,
-                'net_worth' => $totalAssets - $totalLiabilities,
-            ],
         ]);
     }
 
@@ -62,10 +43,10 @@ class FinanceController extends BaseGrowthController
     {
         $validated = $request->validate([
             'type' => ['required', 'in:income,expense,savings,investment'],
-            'category' => ['required', 'in:salary,freelance_income,synbarra_income,saas_income,investment_income,living_expenses,business_expenses,savings,investment_contributions'],
+            'category' => ['required', Rule::in(array_keys(self::CATEGORIES[$request->string('type')->toString()] ?? []))],
             'title' => ['required', 'string', 'max:255'],
-            'amount' => ['required', 'numeric', 'min:0'],
-            'record_date' => ['required', 'date'],
+            'amount' => ['required', 'integer', 'min:1', 'max:9999999999999'],
+            'record_date' => ['required', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -74,12 +55,13 @@ class FinanceController extends BaseGrowthController
             'is_personal' => true,
         ]));
 
-        return back()->with('success', 'Catatan keuangan pribadi tersimpan.');
+        return to_route('admin.growth.finance', ['month' => substr($validated['record_date'], 0, 7)])->with('success', 'Catatan keuangan pribadi tersimpan.');
     }
 
     public function destroyRecord(FinancialRecord $record): RedirectResponse
     {
         $this->authorizeOwnership($record);
+        abort_unless($record->is_personal, 403);
         $record->delete();
 
         return back()->with('success', 'Catatan keuangan dihapus.');
@@ -91,8 +73,8 @@ class FinanceController extends BaseGrowthController
             'name' => ['required', 'string', 'max:255'],
             'asset_type' => ['required', 'in:asset,liability'],
             'category' => ['required', 'string', 'max:64'],
-            'amount' => ['required', 'numeric', 'min:0'],
-            'valuation_date' => ['required', 'date'],
+            'amount' => ['required', 'integer', 'min:0', 'max:9999999999999'],
+            'valuation_date' => ['required', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string'],
         ]);
 
@@ -100,7 +82,7 @@ class FinanceController extends BaseGrowthController
             'user_id' => $request->user()->id,
         ]));
 
-        return back()->with('success', 'Aset / liabilitas berhasil ditambahkan.');
+        return to_route('admin.growth.finance', ['month' => substr($validated['valuation_date'], 0, 7)])->with('success', 'Aset / liabilitas berhasil ditambahkan.');
     }
 
     public function destroyAsset(Asset $asset): RedirectResponse
