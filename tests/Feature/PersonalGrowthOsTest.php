@@ -7,12 +7,21 @@ use App\Models\Growth\Habit;
 use App\Models\Growth\MandalaArea;
 use App\Models\Growth\Vision;
 use App\Models\User;
+use Database\Seeders\SynbarraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class PersonalGrowthOsTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_deployment_seeder_preserves_existing_admin_credentials(): void
+    {
+        $admin = User::factory()->create(['email' => 'admin@synbarra.com']);
+        $hash = $admin->password;
+        $this->seed(SynbarraSeeder::class);
+        $this->assertSame($hash, $admin->fresh()->password);
+    }
 
     public function test_mandala_preview_and_template_are_private_and_idempotent(): void
     {

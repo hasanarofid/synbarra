@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { BookOpen, Plus, Lock, Edit3, Trash2, X } from '@lucide/vue';
 
 const props = defineProps({
@@ -199,10 +200,7 @@ const deleteEntry = (e) => {
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold mb-1">Goal Terkait</label>
-              <select v-model="form.related_goal_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs">
-                <option value="">Tidak ada</option>
-                <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.title }}</option>
-              </select>
+              <SearchableSelect v-model="form.related_goal_id" label="Goal Terkait" placeholder="Tidak ada" :options="goals.map(g => ({ id: g.id, label: g.title }))" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Tags (pisahkan koma)</label>

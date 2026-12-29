@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import RupiahInput from '@/Components/RupiahInput.vue';
 import { TrendingUp, History } from '@lucide/vue';
 
@@ -76,10 +77,8 @@ const chartPoints = computed(() => {
           <h2 class="text-sm font-bold">Catat Progress Baru</h2>
           <div>
             <label class="block text-xs font-semibold mb-1">Pilih Goal</label>
-            <select :value="selectedGoalId" @change="selectGoal($event.target.value)" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-xs">
-              <option value="">Semua Goals</option>
-              <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.title }} ({{ g.progress_percentage }}%)</option>
-            </select>
+            <SearchableSelect v-model="selectedGoalId" label="Goal" placeholder="Semua Goals" @change="selectGoal"
+              :options="goals.map(g => ({ id: g.id, label: `${g.title} (${g.progress_percentage}%)` }))" />
           </div>
           <div v-if="activeGoal?.goal_type === 'measurable' && activeGoal?.target_value">
             <label class="block text-xs font-semibold mb-1">Nilai Baru (Target: {{ isRupiah ? 'Rp ' + activeGoal.target_value.toLocaleString('id-ID') : `${activeGoal.target_value} ${activeGoal.unit}` }})</label>

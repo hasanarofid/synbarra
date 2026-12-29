@@ -228,7 +228,12 @@ class DailyExecutionTest extends TestCase
         $this->artisan('growth:reminders')->assertSuccessful();
         Http::assertSentCount(1);
         Http::assertSent(fn ($request) => str_starts_with($request->header('Authorization')[0], 'vapid t=') && $request->body() === '');
-        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.notify', false);
+        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.notify', false)->assertJsonPath('items.0.sound_only', true);
+        $claim = route('admin.growth.notifications.claim', NotificationLog::firstOrFail());
+        $this->postJson($claim)->assertJsonPath('claimed', false);
+        $this->postJson($claim, ['sound_only' => true])->assertJsonPath('claimed', true);
+        $this->postJson($claim, ['sound_only' => true])->assertJsonPath('claimed', false);
+        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.sound_only', false);
         $this->travel(1)->day();
         $this->artisan('growth:reminders')->assertSuccessful();
         $this->assertNull(UserReminder::firstOrFail()->subscription);

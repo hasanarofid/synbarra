@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Schema;
 
 class SynbarraSeeder extends Seeder
@@ -17,11 +17,11 @@ class SynbarraSeeder extends Seeder
     public function run(): void
     {
         // 1. Create Default Admin User
-        $admin = User::updateOrCreate(
+        $admin = User::firstOrCreate(
             ['email' => 'admin@synbarra.com'],
             [
                 'name' => 'Synbarra Administrator',
-                'password' => Hash::make('SynbarraSecure2026!'),
+                'password' => Str::random(64),
                 'email_verified_at' => now(),
             ]
         );

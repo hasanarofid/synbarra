@@ -70,6 +70,8 @@ class ReminderController extends BaseGrowthController
                 'time' => $log->scheduled_at->copy()->setTimezone($zone)->format('d/m H:i'), 'read' => (bool) $log->read_at,
                 'status' => $log->push_status === 'queued' && $log->scheduled_at->lt(now()->subMinutes(5)) ? 'expired' : $log->push_status,
                 'browser_claimed' => (bool) $log->notified_at,
+                'sound_only' => $log->push_status === 'accepted' && ! $log->read_at && ! $log->notified_at
+                    && $log->scheduled_at->betweenIncluded(now()->subMinutes(5), now()),
                 'notify' => ! $log->read_at && ! $log->notified_at && in_array($log->push_status, [null, 'failed', 'in_app'], true)
                     && $log->scheduled_at->betweenIncluded(now()->subMinutes(5), now()),
             ]),
@@ -83,11 +85,13 @@ class ReminderController extends BaseGrowthController
         return response()->json(['read' => true]);
     }
 
-    public function claim(NotificationLog $notification): JsonResponse
+    public function claim(Request $request, NotificationLog $notification): JsonResponse
     {
         $this->authorizeOwnership($notification);
+        $soundOnly = $request->boolean('sound_only');
         $claimed = NotificationLog::whereKey($notification->id)->whereNull('read_at')->whereNull('notified_at')
-            ->where(fn ($q) => $q->whereNull('push_status')->orWhereIn('push_status', ['failed', 'in_app']))
+            ->when($soundOnly, fn ($q) => $q->where('push_status', 'accepted'),
+                fn ($q) => $q->where(fn ($q) => $q->whereNull('push_status')->orWhereIn('push_status', ['failed', 'in_app'])))
             ->whereBetween('scheduled_at', [now()->subMinutes(5), now()])->update(['notified_at' => now()]);
         return response()->json(['claimed' => (bool) $claimed]);
     }

@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Modal from '@/Components/Modal.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { CalendarCheck, Plus, X } from '@lucide/vue';
 
 const props = defineProps({ date: String, today: String, timezone: String, notes: String, items: Array, score: Object,
@@ -16,6 +17,12 @@ const reminders = useForm({ timezone: props.timezone, schedules: JSON.parse(JSON
 const add = useForm({ date: props.date, task_id: '', title: '', goal_id: '', priority: 'high', estimated_duration: 30, mit: true });
 const check = useForm({ title: '', goal_id: '', priority: '', estimated_duration: 30, mit: false, completed: false, actual_duration: null, notes: '', obstacles: '', reschedule: '' });
 const selected = ref(null);
+const goalOptions = computed(() => {
+  const options = props.goals.map(goal => ({ id: goal.id, label: [goal.mandala_area?.name, goal.title].filter(Boolean).join(' · ') }));
+  const current = selected.value?.task.goal;
+  if (current && !options.some(option => option.id === current.id)) options.unshift({ id: current.id, label: current.title });
+  return options;
+});
 const visible = ref(false);
 const form = computed(() => selected.value ? check : add);
 const canEdit = item => !item.rescheduled_to && !item.task.deleted_at && item.task.status !== 'cancelled';
@@ -143,18 +150,18 @@ function save() {
         <div class="flex justify-between"><h2>{{ selected ? 'Edit tugas & Check-in' : 'Tambah tugas' }}</h2><button type="button" aria-label="Tutup" @click="visible = false"><X /></button></div>
         <template v-if="selected">
           <label>Judul tugas<input v-model.trim="check.title" maxlength="255" required /></label>
-          <label>Goal / aksi Mandala
-            <select v-model="check.goal_id" :required="check.mit" :disabled="!!selected.task.milestone_id">
-              <option value="">Tanpa goal</option>
-              <option v-if="selected.task.goal && !goals.some(g => g.id === selected.task.goal_id)" :value="selected.task.goal_id">{{ selected.task.goal.title }}</option>
-              <option v-for="goal in goals" :key="goal.id" :value="goal.id">{{ goal.mandala_area?.name }} · {{ goal.title }}</option>
-            </select>
-          </label>
+          <div><span class="text-sm font-semibold">Goal / aksi Mandala</span>
+            <SearchableSelect v-model="check.goal_id" label="Goal / aksi Mandala" :options="goalOptions" placeholder="Tanpa goal" :required="check.mit" :disabled="!!selected.task.milestone_id" />
+          </div>
         </template>
         <template v-if="!selected">
-          <label>Action Plans<select v-model="add.task_id" @change="selectTask"><option value="">Buat tugas dari goal</option><option v-for="task in tasks" :key="task.id" :value="task.id">{{ task.title }}</option></select></label>
+          <div><span class="text-sm font-semibold">Action Plans</span>
+            <SearchableSelect v-model="add.task_id" label="Action Plans" placeholder="Buat tugas dari goal" :options="tasks.map(t => ({ id: t.id, label: t.title }))" @change="selectTask" />
+          </div>
           <template v-if="!add.task_id">
-            <label>Goal / aksi Mandala<select v-model="add.goal_id" required><option value="">Pilih goal</option><option v-for="goal in goals" :key="goal.id" :value="goal.id">{{ goal.mandala_area?.name }} · {{ goal.title }}</option></select></label>
+            <div><span class="text-sm font-semibold">Goal / aksi Mandala</span>
+              <SearchableSelect v-model="add.goal_id" label="Goal / aksi Mandala" placeholder="Pilih goal" :options="goalOptions" required />
+            </div>
             <label>Tugas<input v-model="add.title" maxlength="255" required /></label>
           </template>
         </template>

@@ -2,10 +2,14 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
 import { Bell, X } from '@lucide/vue';
+import { playSound, soundReady, unlockSound } from '@/growthNotificationSound';
 
 const open = ref(false);
 const userId = usePage().props.auth.user.id;
 const browserEnabled = ref(false);
+const soundKey = `growth-sound-${userId}`;
+const soundEnabled = ref(localStorage.getItem(soundKey) === '1');
+const soundError = ref('');
 const inbox = ref({ items: [], unread: 0 });
 const error = ref('');
 const busy = ref(false);
@@ -20,6 +24,26 @@ const statusLabels = {
 };
 let timer;
 let lastRefresh = 0;
+
+async function previewSound() {
+  soundError.value = '';
+  try {
+    await unlockSound();
+    if (!playSound()) throw new Error();
+  } catch {
+    soundError.value = 'Suara tidak tersedia. Periksa izin audio browser.';
+  }
+}
+
+function toggleSound() {
+  localStorage.setItem(soundKey, soundEnabled.value ? '1' : '0');
+  if (soundEnabled.value) previewSound();
+  else soundError.value = '';
+}
+
+function prepareSound() {
+  if (soundEnabled.value && !soundReady()) unlockSound().catch(() => {});
+}
 
 async function testNotification() {
   testing.value = true;
@@ -38,11 +62,14 @@ async function refresh() {
   try {
     inbox.value = (await window.axios.get(route('admin.growth.notifications'))).data;
     browserEnabled.value = window.Notification?.permission === 'granted' && !!localStorage.getItem(`growth-browser-${userId}`);
-    if (!browserEnabled.value) return;
-    for (const item of inbox.value.items.filter(row => row.notify)) {
-      const { data } = await window.axios.post(route('admin.growth.notifications.claim', item.id));
+    soundEnabled.value = localStorage.getItem(soundKey) === '1';
+    const audible = soundEnabled.value && soundReady();
+    for (const item of inbox.value.items.filter(row => (row.notify && (browserEnabled.value || audible)) || (row.sound_only && audible))) {
+      const { data } = await window.axios.post(route('admin.growth.notifications.claim', item.id), { sound_only: item.sound_only });
       if (!data.claimed) continue;
-      const options = { body: item.title, tag: `growth-${item.id}`, icon: '/favicon.png' };
+      const played = audible && localStorage.getItem(soundKey) === '1' && playSound();
+      if (item.sound_only || !browserEnabled.value) continue;
+      const options = { body: item.title, tag: `growth-${item.id}`, icon: '/favicon.png', silent: played };
       const worker = await navigator.serviceWorker?.getRegistration('/admin/growth/');
       if (worker) await worker.showNotification('Synbarra', options);
       else new Notification('Synbarra', options);
@@ -92,6 +119,8 @@ async function read(item) {
 }
 
 onMounted(() => {
+  document.addEventListener('click', prepareSound);
+  document.addEventListener('keydown', prepareSound);
   refresh();
   timer = setInterval(() => {
     if (Date.now() - lastRefresh >= 60000 || (open.value && inbox.value.items.some(item => ['queued', 'sending'].includes(item.status)))) refresh();
@@ -99,6 +128,8 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refresh);
 });
 onUnmounted(() => {
+  document.removeEventListener('click', prepareSound);
+  document.removeEventListener('keydown', prepareSound);
   clearInterval(timer);
   document.removeEventListener('visibilitychange', refresh);
 });
@@ -114,6 +145,12 @@ onUnmounted(() => {
     <button class="my-3 text-sm font-bold text-teal-700 dark:text-teal-300" :disabled="busy" @click="inbox.push_enabled || browserEnabled ? disable() : enable()">
       {{ inbox.push_enabled ? 'Matikan Web Push' : browserEnabled ? 'Matikan notifikasi browser' : inbox.public_key ? 'Aktifkan Web Push' : 'Izinkan notifikasi saat tab terbuka' }}
     </button>
+    <div class="mb-3 flex items-center justify-between gap-2 text-sm">
+      <label class="flex items-center gap-2"><input v-model="soundEnabled" type="checkbox" @change="toggleSound" />Suara pengingat</label>
+      <button type="button" class="font-semibold text-teal-700 dark:text-teal-300" @click="previewSound">Tes suara</button>
+    </div>
+    <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">Saat tab aktif. Di latar belakang, suara mengikuti perangkat.</p>
+    <p v-if="soundError" role="alert" class="mb-2 text-xs text-rose-600">{{ soundError }}</p>
     <button class="mb-3 block w-full rounded-lg bg-teal-700 p-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="testing" @click="testNotification">
       {{ testing ? 'Menjadwalkan…' : 'Tes notifikasi' }}
     </button>

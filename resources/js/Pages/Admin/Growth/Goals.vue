@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import RupiahInput from '@/Components/RupiahInput.vue';
 import { Target, Plus, Copy, Trash2, TrendingUp, CheckCircle2, Edit3, X, ListPlus } from '@lucide/vue';
 
@@ -318,10 +319,8 @@ const deleteGoal = (g) => {
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Parent Goal (Opsional)</label>
-              <select v-model="goalForm.parent_goal_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
-                <option value="">Tidak ada (Top-level)</option>
-                <option v-for="pg in goals" :key="pg.id" :value="pg.id">{{ pg.title }}</option>
-              </select>
+              <SearchableSelect v-model="goalForm.parent_goal_id" label="Parent Goal" placeholder="Tidak ada (Top-level)"
+                :options="goals.filter(g => g.id !== editingGoal?.id).map(g => ({ id: g.id, label: g.title }))" />
             </div>
           </div>
 

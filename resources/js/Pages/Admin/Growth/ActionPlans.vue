@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import SearchableSelect from '@/Components/SearchableSelect.vue';
 import { CheckSquare, Plus, CheckCircle2, Trash2, Calendar, Kanban, List, Clock, Star, X } from '@lucide/vue';
 
 const props = defineProps({
@@ -212,10 +213,7 @@ const deleteTask = (t) => {
           </div>
           <div>
             <label class="block text-xs font-semibold mb-1">Goal Terkait</label>
-            <select v-model="form.goal_id" class="w-full rounded-xl border-slate-300 dark:border-slate-700 dark:bg-slate-800 text-sm">
-              <option value="">Tanpa Goal</option>
-              <option v-for="g in goals" :key="g.id" :value="g.id">{{ g.title }}</option>
-            </select>
+            <SearchableSelect v-model="form.goal_id" label="Goal Terkait" placeholder="Tanpa Goal" :options="goals.map(g => ({ id: g.id, label: g.title }))" />
           </div>
           <div class="grid grid-cols-3 gap-3">
             <div>
