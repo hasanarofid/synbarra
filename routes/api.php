@@ -15,6 +15,7 @@ Route::prefix('v1')->group(function () {
     // Auth endpoints
     Route::post('/auth/login', [AuthApiController::class, 'login'])->middleware('throttle:10,1');
     Route::post('/auth/google', [AuthApiController::class, 'googleLogin'])->middleware('throttle:15,1');
+    Route::post('/auth/speak', [AuthApiController::class, 'speakLogin'])->middleware('throttle:10,1');
 
     // Public / Storefront API endpoints
     Route::get('/products', [ProductApiController::class, 'index']);
@@ -34,6 +35,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/logout', [AuthApiController::class, 'logout']);
 
         Route::prefix('english-coach')->group(function () {
+            Route::middleware(CheckAbilities::class . ':mobile:english-coach')->group(function () {
+                Route::get('/mandala', [\App\Http\Controllers\Api\EnglishCoach\MandalaPracticeController::class, 'index']);
+                Route::post('/mandala', [\App\Http\Controllers\Api\EnglishCoach\MandalaPracticeController::class, 'store']);
+            });
             Route::get('/dashboard', [EnglishCoachDashboardController::class, 'index']);
             Route::get('/profile', [EnglishCoachProfileController::class, 'show']);
             Route::put('/profile', [EnglishCoachProfileController::class, 'update']);

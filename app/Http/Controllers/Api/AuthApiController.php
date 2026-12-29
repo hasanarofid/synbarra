@@ -22,6 +22,27 @@ class AuthApiController extends Controller
      */
     public function login(Request $request): JsonResponse
     {
+        $user = $this->passwordUser($request);
+        $deviceName = $request->input('device_name', 'api-client');
+        $token = $user->createToken($deviceName)->plainTextToken;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil.',
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+            'user' => $this->formatUser($user),
+            'tenant' => $user->tenant,
+        ]);
+    }
+
+    public function speakLogin(Request $request): JsonResponse
+    {
+        return $this->mobileToken($request, $this->passwordUser($request));
+    }
+
+    private function passwordUser(Request $request): User
+    {
         $request->validate([
             'email' => 'required|email',
             'password' => 'required',
@@ -36,17 +57,7 @@ class AuthApiController extends Controller
             ]);
         }
 
-        $deviceName = $request->input('device_name', 'api-client');
-        $token = $user->createToken($deviceName)->plainTextToken;
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Login berhasil.',
-            'access_token' => $token,
-            'token_type' => 'Bearer',
-            'user' => $this->formatUser($user),
-            'tenant' => $user->tenant,
-        ]);
+        return $user;
     }
 
     /**
@@ -124,6 +135,11 @@ class AuthApiController extends Controller
             ], 409);
         }
 
+        return $this->mobileToken($request, $user);
+    }
+
+    private function mobileToken(Request $request, User $user): JsonResponse
+    {
         $profile = EnglishCoachProfile::firstOrCreate(
             ['user_id' => $user->id],
             [
@@ -135,13 +151,13 @@ class AuthApiController extends Controller
             ]
         );
 
-        $deviceName = $validated['device_name'] ?? ('synbarra-speak-' . ($validated['platform'] ?? 'mobile'));
+        $deviceName = $request->input('device_name') ?? ('synbarra-speak-' . $request->input('platform', 'mobile'));
         $expiresAt = now()->addDays(30);
         $token = $user->createToken($deviceName, ['mobile:english-coach'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'success' => true,
-            'message' => 'Login Google berhasil.',
+            'message' => 'Login berhasil.',
             'access_token' => $token,
             'token_type' => 'Bearer',
             'expires_at' => $expiresAt->toISOString(),

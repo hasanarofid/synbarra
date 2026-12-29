@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Modal from '@/Components/Modal.vue';
@@ -33,6 +33,15 @@ const completed = computed(() => actions.value.filter(item => item.progress === 
 const template = useForm({});
 const selected = ref(null);
 const dialog = ref('');
+let refreshTimer;
+onMounted(() => {
+  refreshTimer = setInterval(() => {
+    if (!document.hidden && !dialog.value && year.value === 2027 && !template.processing) {
+      router.reload({ only: ['areas'], preserveScroll: true });
+    }
+  }, 30000);
+});
+onUnmounted(() => clearInterval(refreshTimer));
 const actionIndex = ref(0);
 const actionForm = useForm({ title: '', progress: 0, note: '' });
 const areaForm = useForm({ vision_id: '', name: '', position: 1, priority: 1, color: '#C6F1B9', annual_target: '', description: '', status: 'active' });
