@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,7 +57,7 @@ class GoalController extends BaseGrowthController
             'progress_mode' => ['required', 'in:manual,tasks,milestones'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date'],
-            'target_value' => ['nullable', 'numeric', 'min:0'],
+            'target_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'current_value' => ['nullable', 'numeric', 'min:0'],
             'unit' => ['nullable', 'string', 'max:64'],
             'priority' => ['required', 'in:low,medium,high,critical'],
@@ -112,8 +113,8 @@ class GoalController extends BaseGrowthController
             'goal_type' => ['required', 'in:measurable,non_measurable'],
             'progress_mode' => ['required', 'in:manual,tasks,milestones'],
             'start_date' => ['nullable', 'date'],
-            'due_date' => ['nullable', 'date'],
-            'target_value' => ['nullable', 'numeric', 'min:0'],
+            'due_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'target_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'unit' => ['nullable', 'string', 'max:64'],
             'priority' => ['required', 'in:low,medium,high,critical'],
             'status' => ['required', 'in:not_started,in_progress,on_hold,completed,cancelled'],
@@ -124,13 +125,40 @@ class GoalController extends BaseGrowthController
             return back()->with('error', 'Goal tidak dapat menjadi parent bagi dirinya sendiri.');
         }
 
-        $previousArea = $goal->mandalaArea;
-        $goal->update($validated);
-        if ($goal->wasChanged('mandala_area_id')) {
-            $progressService->syncMandalaAreaProgress($previousArea);
-            $goal->unsetRelation('mandalaArea');
-        }
-        $progressService->syncMandalaAreaProgress($goal->mandalaArea);
+        DB::transaction(function () use ($goal, $validated, $progressService) {
+            $goal = Goal::lockForUpdate()->findOrFail($goal->id);
+            $previousArea = $goal->mandalaArea;
+            if ($goal->isMandalaAction()) {
+                if (($validated['mandala_area_id'] ?? null) != $goal->mandala_area_id || $validated['progress_mode'] !== 'manual'
+                    || $validated['goal_type'] !== 'measurable' || ($validated['target_value'] ?? 0) <= 0) {
+                    throw ValidationException::withMessages(['mandala_area_id' => 'Aksi Mandala harus tetap di area asal, dengan target positif dan progres manual.']);
+                }
+                if (in_array($validated['status'], ['cancelled', 'on_hold'])) {
+                    throw ValidationException::withMessages(['status' => 'Gunakan progres untuk menentukan status aksi Mandala.']);
+                }
+                $goal->update($validated);
+                if ($goal->wasChanged('target_value') || $goal->wasChanged('status')) {
+                    $value = $goal->current_value;
+                    if ($goal->wasChanged('status')) {
+                        $value = match ($validated['status']) {
+                            'completed' => max($value, $goal->target_value),
+                            'not_started' => 0,
+                            default => $value,
+                        };
+                    }
+                    $progressService->logManualProgress($goal, 0, $value, $validated['notes'] ?? null);
+                } else {
+                    $progressService->syncMandalaAreaProgress($previousArea, $goal);
+                }
+                return;
+            }
+            $goal->update($validated);
+            if ($goal->wasChanged('mandala_area_id')) {
+                $progressService->syncMandalaAreaProgress($previousArea);
+                $goal->unsetRelation('mandalaArea');
+            }
+            $progressService->syncMandalaAreaProgress($goal->mandalaArea);
+        });
 
         return back()->with('success', 'Goal diperbarui.');
     }
@@ -138,6 +166,9 @@ class GoalController extends BaseGrowthController
     public function destroy(Goal $goal, GrowthProgressService $progressService): RedirectResponse
     {
         $this->authorizeOwnership($goal);
+        if ($goal->isMandalaAction()) {
+            throw ValidationException::withMessages(['goal' => 'Aksi Mandala tidak dapat dihapus dari Goals & Targets.']);
+        }
         $area = $goal->mandalaArea;
         $goal->delete();
         $progressService->syncMandalaAreaProgress($area);
@@ -166,7 +197,7 @@ class GoalController extends BaseGrowthController
 
         $validated = $request->validate([
             'new_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
-            'new_value' => ['nullable', 'numeric', 'min:0'],
+            'new_value' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -191,7 +222,7 @@ class GoalController extends BaseGrowthController
         $logs = ProgressLog::where('user_id', $user->id)
             ->when($request->filled('goal_id'), fn ($q) => $q->where('goal_id', $request->integer('goal_id')))
             ->with('goal:id,title,unit,mandala_area_id', 'goal.mandalaArea:id,name,color')
-            ->orderByDesc('logged_at')
+            ->orderByDesc('logged_at')->orderByDesc('id')
             ->limit(100)
             ->get();
 

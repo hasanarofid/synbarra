@@ -39,6 +39,11 @@ class MandalaArea extends Model
         ];
     }
 
+    public function actionGoalIds(): array
+    {
+        return array_column($this->actions ?? [], 'goal_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

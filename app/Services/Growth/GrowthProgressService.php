@@ -17,12 +17,19 @@ class GrowthProgressService
     public function logManualProgress(Goal $goal, float $newPercentage, ?float $newValue = null, ?string $notes = null): ProgressLog
     {
         return DB::transaction(function () use ($goal, $newPercentage, $newValue, $notes) {
+            $goal = Goal::lockForUpdate()->findOrFail($goal->id);
             $prevValue = $goal->current_value;
             $prevPct = (float) $goal->progress_percentage;
 
             $clampedPct = max(0, min(100, round($newPercentage, 2)));
-            if ($goal->goal_type === 'measurable' && $goal->target_value > 0 && $newValue !== null) {
-                $clampedPct = max(0, min(100, round(($newValue / $goal->target_value) * 100, 2)));
+            if ($goal->goal_type === 'measurable' && $goal->target_value > 0) {
+                if ($newValue === null) {
+                    $newValue = round($goal->target_value * $clampedPct / 100, 2);
+                    if ($clampedPct < 100 && $newValue >= $goal->target_value) {
+                        $newValue = round($goal->target_value - 0.01, 2);
+                    }
+                }
+                $clampedPct = $newValue >= $goal->target_value ? 100 : min(99.99, round(($newValue / $goal->target_value) * 100, 2));
             }
 
             $goal->update([
@@ -43,7 +50,7 @@ class GrowthProgressService
                 'logged_at' => now(),
             ]);
 
-            $this->syncMandalaAreaProgress($goal->mandalaArea);
+            $this->syncMandalaAreaProgress($goal->mandalaArea, $goal, $notes);
 
             return $log;
         });
@@ -97,17 +104,28 @@ class GrowthProgressService
         });
     }
 
-    public function syncMandalaAreaProgress(?MandalaArea $area): void
+    public function syncMandalaAreaProgress(?MandalaArea $area, ?Goal $changed = null, ?string $note = null): void
     {
         if (! $area) {
             return;
         }
 
-        $avg = $area->goals()
-            ->where('status', '!=', 'cancelled')
-            ->avg('progress_percentage');
+        $area = MandalaArea::lockForUpdate()->findOrFail($area->id);
+        $ids = $area->actionGoalIds();
+        $actions = $area->actions;
+        if ($changed && in_array($changed->id, $ids, true)) {
+            foreach ($actions as $index => $action) {
+                if (($action['goal_id'] ?? null) === $changed->id) {
+                    $actions[$index] = $changed->mandalaAction($note ?? $action['note']);
+                }
+            }
+        }
+        $avg = $area->goals()->where('user_id', $area->user_id)->where('vision_id', $area->vision_id)
+            ->when($ids, fn ($q) => $q->whereIn('id', $ids))
+            ->where('status', '!=', 'cancelled')->avg('progress_percentage');
 
         $area->update([
+            'actions' => $actions,
             'current_progress' => round((float) ($avg ?? 0), 2),
         ]);
     }

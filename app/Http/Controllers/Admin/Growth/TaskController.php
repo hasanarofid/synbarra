@@ -7,6 +7,7 @@ use App\Models\Growth\Task;
 use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -40,7 +41,7 @@ class TaskController extends BaseGrowthController
     public function store(Request $request, GrowthProgressService $progressService): RedirectResponse
     {
         $validated = $request->validate([
-            'goal_id' => ['nullable', 'integer', 'exists:goals,id'],
+            'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'milestone_id' => ['nullable', 'integer', 'exists:milestones,id'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -72,7 +73,7 @@ class TaskController extends BaseGrowthController
         $this->authorizeOwnership($task);
 
         $validated = $request->validate([
-            'goal_id' => ['nullable', 'integer', 'exists:goals,id'],
+            'goal_id' => ['nullable', 'integer', Rule::exists('goals', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'start_date' => ['nullable', 'date'],

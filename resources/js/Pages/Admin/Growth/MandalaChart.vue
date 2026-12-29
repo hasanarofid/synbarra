@@ -22,8 +22,13 @@ const slots = computed(() => {
 });
 const active = computed(() => props.areas.filter(area => area.status === 'active'));
 const actions = computed(() => active.value.flatMap(area => area.actions || []).filter(Boolean));
-const areaProgress = area => Math.round((area.actions || []).reduce((sum, item) => sum + (item?.progress || 0), 0) / 8);
-const overall = computed(() => active.value.length ? Math.round(actions.value.reduce((sum, item) => sum + item.progress, 0) / (8 * active.value.length)) : 0);
+const average = (items, count) => {
+  if (!count) return 0;
+  const value = items.reduce((sum, item) => sum + (item?.progress || 0), 0) / count;
+  return value === 100 ? 100 : Math.min(99.9, Math.round(value * 10) / 10);
+};
+const areaProgress = area => average(area.actions || [], 8);
+const overall = computed(() => average(actions.value, 8 * active.value.length));
 const completed = computed(() => actions.value.filter(item => item.progress === 100).length);
 const template = useForm({});
 const selected = ref(null);
@@ -58,7 +63,8 @@ function editAction(area, index) {
   selected.value = area;
   actionIndex.value = index;
   actionForm.reset().clearErrors();
-  if (area.actions?.[index]) Object.assign(actionForm, area.actions[index]);
+  const action = area.actions?.[index];
+  if (action) Object.assign(actionForm, { title: action.title, progress: action.progress, note: action.note });
   dialog.value = 'action';
 }
 
@@ -99,7 +105,7 @@ function deleteArea() {
       </header>
       <p class="text-sm text-slate-600 dark:text-slate-300">
         <template v-if="isPreview">Pratinjau. Terapkan template untuk menyimpan dan mengedit 64 aksi.</template>
-        <template v-else>Klik aksi untuk mencatat progres. Klik nama area untuk melihat goal dan mengedit area. Progres aksi terpisah dari progres goal.</template>
+        <template v-else>Klik aksi untuk mencatat progres. Klik nama area untuk melihat goal dan mengedit area.</template>
       </p>
       <p v-if="template.errors.template" role="alert" class="text-rose-600">{{ template.errors.template }}</p>
       <div class="board">
@@ -141,7 +147,7 @@ function deleteArea() {
         </div>
         <template v-if="dialog === 'action'">
           <label>Aksi<input v-model="actionForm.title" maxlength="160" required /></label>
-          <label>Progres (%)<input v-model.number="actionForm.progress" type="number" min="0" max="100" required /></label>
+          <label>Progres (%)<input v-model.number="actionForm.progress" type="number" min="0" max="100" step="0.01" required /></label>
           <button type="button" class="text-sm font-bold text-teal-700 dark:text-teal-300" @click="actionForm.progress = 100">Tandai selesai</button>
           <label>Catatan terbaru<textarea v-model="actionForm.note" maxlength="1000" rows="3" /></label>
         </template>

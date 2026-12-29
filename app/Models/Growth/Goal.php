@@ -45,6 +45,21 @@ class Goal extends Model
         ];
     }
 
+    public function mandalaAction(?string $note = null): array
+    {
+        return [
+            'goal_id' => $this->id,
+            'title' => $this->title,
+            'progress' => $this->progress_percentage,
+            'note' => $note,
+        ];
+    }
+
+    public function isMandalaAction(): bool
+    {
+        return in_array($this->id, $this->mandalaArea?->actionGoalIds() ?? [], true);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

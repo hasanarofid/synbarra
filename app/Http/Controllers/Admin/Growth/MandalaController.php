@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Growth;
 use App\Models\Growth\MandalaArea;
 use App\Models\Growth\Vision;
 use App\Services\Growth\Mandala2027;
+use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -54,21 +55,30 @@ class MandalaController extends BaseGrowthController
         return to_route('admin.growth.mandala', ['year' => 2027])->with('success', 'Template 2027 diterapkan.');
     }
 
-    public function updateAction(Request $request, MandalaArea $area, int $index): RedirectResponse
+    public function updateAction(Request $request, MandalaArea $area, int $index, GrowthProgressService $progress): RedirectResponse
     {
         $this->authorizeOwnership($area);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
-            'progress' => ['required', 'integer', 'between:0,100'],
+            'progress' => ['required', 'numeric', 'between:0,100', 'decimal:0,2'],
             'note' => ['nullable', 'string', 'max:1000'],
         ]);
-        DB::transaction(function () use ($area, $index, $data) {
+        DB::transaction(function () use ($area, $index, $data, $progress) {
             $area = MandalaArea::lockForUpdate()->findOrFail($area->id);
             abort_unless($area->status === 'active' && $index < 8, 404);
             $actions = $area->actions ?? array_fill(0, 8, null);
+            if ($goalId = $actions[$index]['goal_id'] ?? null) {
+                $goal = $area->goals()->where('user_id', $area->user_id)->where('vision_id', $area->vision_id)
+                    ->lockForUpdate()->findOrFail($goalId);
+                $goal->update(['title' => $data['title']]);
+                $value = (float) $data['progress'] === $goal->progress_percentage ? $goal->current_value : null;
+                $progress->logManualProgress($goal, $data['progress'], $value, $data['note'] ?? null);
+                return;
+            }
+            $data['progress'] += 0;
             $actions[$index] = $data;
             $area->update(['actions' => $actions]);
-        });
+        }, 3);
 
         return back()->with('success', 'Progres aksi disimpan.');
     }

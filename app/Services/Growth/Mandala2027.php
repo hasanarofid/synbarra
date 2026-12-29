@@ -81,6 +81,9 @@ class Mandala2027
             ]);
             $vision = Vision::lockForUpdate()->findOrFail($vision->id);
             $existing = $vision->mandalaAreas()->where('user_id', $userId)->get();
+            if ($existing->contains(fn ($area) => $area->actionGoalIds())) {
+                throw ValidationException::withMessages(['template' => 'Mandala sudah terhubung ke goal. Template tidak dapat mengganti aksi.']);
+            }
             $template = self::areas();
             $allowed = [...array_column($template, 'slug'), 'saas-product'];
             if ($existing->contains(fn ($area) => ! in_array($area->slug, $allowed, true))

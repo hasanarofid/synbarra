@@ -32,8 +32,16 @@ class GrowthDashboardController extends BaseGrowthController
         $monthStart = $today->copy()->startOfMonth();
         $monthEnd = $today->copy()->endOfMonth();
 
+        $lifeAreas = $vision
+            ? MandalaArea::where('user_id', $user->id)->where('vision_id', $vision->id)
+                ->where('status', 'active')->orderBy('position')->get()
+            : new \Illuminate\Database\Eloquent\Collection();
+        $actionIds = $lifeAreas->toBase()->flatMap(fn ($area) => $area->actionGoalIds());
+        $hasLinkedActions = $actionIds->isNotEmpty() || ($vision && $vision->mandalaAreas()
+            ->where('user_id', $user->id)->where('status', 'inactive')->get()->contains(fn ($area) => $area->actionGoalIds()));
         $goalsQuery = Goal::where('user_id', $user->id)
             ->when($vision, fn ($q) => $q->where('vision_id', $vision->id))
+            ->when($hasLinkedActions, fn ($q) => $q->whereIn('id', $actionIds))
             ->where('status', '!=', 'cancelled');
 
         $totalGoals = (clone $goalsQuery)->count();
@@ -45,15 +53,12 @@ class GrowthDashboardController extends BaseGrowthController
             ->whereDate('due_date', '<', $today)
             ->count();
         $overallProgress = round((float) ((clone $goalsQuery)->avg('progress_percentage') ?? 0), 1);
+        if ($completedGoals < $totalGoals) {
+            $overallProgress = min(99.9, $overallProgress);
+        }
 
-        $lifeAreas = $vision
-            ? MandalaArea::where('user_id', $user->id)
-                ->where('vision_id', $vision->id)
-                ->where('status', 'active')
-                ->orderBy('position')
-                ->withCount(['goals' => fn ($q) => $q->where('status', '!=', 'cancelled')])
-                ->get()
-            : collect();
+        $lifeAreas->loadCount(['goals' => fn ($q) => $q->where('status', '!=', 'cancelled')
+            ->when($actionIds->isNotEmpty(), fn ($q) => $q->whereIn('id', $actionIds))]);
 
         $tasksCompletedWeek = Task::where('user_id', $user->id)
             ->where('status', 'completed')
@@ -86,8 +91,7 @@ class GrowthDashboardController extends BaseGrowthController
         $totalAssets = (float) Asset::where('user_id', $user->id)->where('asset_type', 'asset')->sum('amount');
         $totalLiabilities = (float) Asset::where('user_id', $user->id)->where('asset_type', 'liability')->sum('amount');
 
-        $upcomingDeadlines = Goal::where('user_id', $user->id)
-            ->when($vision, fn ($q) => $q->where('vision_id', $vision->id))
+        $upcomingDeadlines = (clone $goalsQuery)
             ->whereNotIn('status', ['completed', 'cancelled'])
             ->whereNotNull('due_date')
             ->orderBy('due_date')
@@ -96,6 +100,7 @@ class GrowthDashboardController extends BaseGrowthController
             ->get();
 
         $recentActivities = ProgressLog::where('user_id', $user->id)
+            ->when($hasLinkedActions, fn ($q) => $q->whereIn('goal_id', $actionIds))
             ->with('goal:id,title,unit')
             ->orderByDesc('logged_at')
             ->take(6)
