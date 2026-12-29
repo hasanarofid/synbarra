@@ -59,7 +59,7 @@ const convertForm = useForm({
 });
 
 const applyFilters = () => {
-  router.get(route('admin.growth.goals'), filterForm.value, { preserveState: true, preserveScroll: true });
+  router.get(route('admin.growth.goals'), { ...filterForm.value, year: props.vision?.year }, { preserveState: true, preserveScroll: true });
 };
 
 const openCreateGoal = () => {

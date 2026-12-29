@@ -24,6 +24,7 @@ class MandalaArea extends Model
         'priority',
         'position',
         'annual_target',
+        'actions',
         'current_progress',
         'status',
     ];
@@ -34,6 +35,7 @@ class MandalaArea extends Model
             'priority' => 'integer',
             'position' => 'integer',
             'current_progress' => 'float',
+            'actions' => 'array',
         ];
     }
 

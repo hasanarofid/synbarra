@@ -10,6 +10,7 @@ use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,9 +46,9 @@ class GoalController extends BaseGrowthController
     public function store(Request $request, GrowthProgressService $progressService): RedirectResponse
     {
         $validated = $request->validate([
-            'vision_id' => ['required', 'integer', 'exists:visions,id'],
-            'mandala_area_id' => ['nullable', 'integer', 'exists:mandala_areas,id'],
-            'parent_goal_id' => ['nullable', 'integer', 'exists:goals,id'],
+            'vision_id' => ['required', 'integer', Rule::exists('visions', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
+            'mandala_area_id' => ['nullable', 'integer', $this->relatedRecord('mandala_areas', $request->integer('vision_id'))],
+            'parent_goal_id' => ['nullable', 'integer', $this->relatedRecord('goals', $request->integer('vision_id'))],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'period_type' => ['required', 'in:yearly,quarterly,monthly,weekly,custom'],
@@ -93,13 +94,18 @@ class GoalController extends BaseGrowthController
         return back()->with('success', 'Goal berhasil dibuat.');
     }
 
+    private function relatedRecord(string $table, int $visionId): \Illuminate\Validation\Rules\Exists
+    {
+        return Rule::exists($table, 'id')->where('user_id', auth()->id())->where('vision_id', $visionId)->withoutTrashed();
+    }
+
     public function update(Request $request, Goal $goal, GrowthProgressService $progressService): RedirectResponse
     {
         $this->authorizeOwnership($goal);
 
         $validated = $request->validate([
-            'mandala_area_id' => ['nullable', 'integer', 'exists:mandala_areas,id'],
-            'parent_goal_id' => ['nullable', 'integer', 'exists:goals,id'],
+            'mandala_area_id' => ['nullable', 'integer', $this->relatedRecord('mandala_areas', $goal->vision_id)],
+            'parent_goal_id' => ['nullable', 'integer', $this->relatedRecord('goals', $goal->vision_id)],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'period_type' => ['required', 'in:yearly,quarterly,monthly,weekly,custom'],
@@ -118,7 +124,12 @@ class GoalController extends BaseGrowthController
             return back()->with('error', 'Goal tidak dapat menjadi parent bagi dirinya sendiri.');
         }
 
+        $previousArea = $goal->mandalaArea;
         $goal->update($validated);
+        if ($goal->wasChanged('mandala_area_id')) {
+            $progressService->syncMandalaAreaProgress($previousArea);
+            $goal->unsetRelation('mandalaArea');
+        }
         $progressService->syncMandalaAreaProgress($goal->mandalaArea);
 
         return back()->with('success', 'Goal diperbarui.');
@@ -134,7 +145,7 @@ class GoalController extends BaseGrowthController
         return back()->with('success', 'Goal dihapus.');
     }
 
-    public function duplicate(Goal $goal): RedirectResponse
+    public function duplicate(Goal $goal, GrowthProgressService $progressService): RedirectResponse
     {
         $this->authorizeOwnership($goal);
 
@@ -144,6 +155,7 @@ class GoalController extends BaseGrowthController
         $copy->progress_percentage = 0;
         $copy->status = 'not_started';
         $copy->save();
+        $progressService->syncMandalaAreaProgress($copy->mandalaArea);
 
         return back()->with('success', 'Goal berhasil diduplikasi.');
     }

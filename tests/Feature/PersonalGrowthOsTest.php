@@ -14,6 +14,48 @@ class PersonalGrowthOsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_mandala_preview_and_template_are_private_and_idempotent(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner)->get(route('admin.growth.mandala'))->assertInertia(fn ($page) => $page
+            ->has('preview', 8)->has('preview.0.actions', 8)->where('vision', null));
+        $this->assertDatabaseCount('visions', 0);
+        $this->post(route('admin.growth.mandala.template'))->assertRedirect();
+        $this->assertDatabaseCount('mandala_areas', 8);
+        $area = MandalaArea::where('position', 7)->firstOrFail();
+        $this->assertSame('Personal & Family', $area->name);
+        $this->assertSame(64, MandalaArea::all()->sum(fn ($area) => count($area->actions)));
+        $url = route('admin.growth.mandala.actions.update', [$area, 0]);
+        $data = ['title' => 'Waktu keluarga', 'progress' => 50, 'note' => 'Minggu pertama'];
+        $this->patch($url, $data)->assertRedirect();
+        $this->patch($url, [...$data, 'progress' => 101])->assertSessionHasErrors('progress');
+        $this->patch(route('admin.growth.mandala.actions.update', [$area, 8]), $data)->assertNotFound();
+        $this->post(route('admin.growth.mandala.template'))->assertRedirect();
+        $this->assertDatabaseCount('mandala_areas', 8);
+        $this->assertSame($data, $area->fresh()->actions[0]);
+        $this->actingAs(User::factory()->create())->patch($url, $data)->assertForbidden();
+        $this->post(route('admin.growth.mandala.areas.store'), ['vision_id' => $area->vision_id, 'position' => 1, 'name' => 'Test'])
+            ->assertSessionHasErrors('vision_id');
+    }
+
+    public function test_mandala_template_moves_saas_without_losing_goals_or_habits(): void
+    {
+        $owner = User::factory()->create();
+        $vision = Vision::create(['user_id' => $owner->id, 'year' => 2027, 'title' => 'Visi pribadi']);
+        $saas = $vision->mandalaAreas()->create(['user_id' => $owner->id, 'name' => 'SaaS & Product', 'slug' => 'saas-product', 'position' => 5]);
+        $goal = $saas->goals()->create(['user_id' => $owner->id, 'vision_id' => $vision->id, 'title' => 'Rilis produk', 'progress_percentage' => 30]);
+        $habit = $saas->habits()->create(['user_id' => $owner->id, 'name' => 'Review produk']);
+        $this->actingAs($owner)->post(route('admin.growth.mandala.template'))->assertRedirect();
+        $this->assertSoftDeleted($saas);
+        $business = MandalaArea::where('position', 3)->firstOrFail();
+        $this->assertSame($business->id, $goal->fresh()->mandala_area_id);
+        $this->assertSame($business->id, $habit->fresh()->mandala_area_id);
+        $this->assertSame(30.0, $business->current_progress);
+        $this->assertSame('Visi pribadi', $vision->fresh()->title);
+        $this->put(route('admin.growth.mandala.areas.update', $business), ['name' => 'Bisnis', 'position' => 1])->assertSessionHasErrors('position');
+        $this->put(route('admin.growth.mandala.areas.update', $business), ['name' => 'Bisnis', 'position' => 9])->assertSessionHasErrors('position');
+    }
+
     public function test_authenticated_user_can_access_all_growth_os_pages(): void
     {
         $user = User::factory()->create();

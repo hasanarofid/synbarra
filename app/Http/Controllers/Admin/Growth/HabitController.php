@@ -9,6 +9,7 @@ use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,7 +64,7 @@ class HabitController extends BaseGrowthController
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'mandala_area_id' => ['nullable', 'integer', 'exists:mandala_areas,id'],
+            'mandala_area_id' => ['nullable', 'integer', Rule::exists('mandala_areas', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'name' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string'],
             'frequency' => ['required', 'in:daily,weekdays,weekly,custom'],
@@ -88,7 +89,7 @@ class HabitController extends BaseGrowthController
         $this->authorizeOwnership($habit);
 
         $validated = $request->validate([
-            'mandala_area_id' => ['nullable', 'integer', 'exists:mandala_areas,id'],
+            'mandala_area_id' => ['nullable', 'integer', Rule::exists('mandala_areas', 'id')->where('user_id', $request->user()->id)->withoutTrashed()],
             'name' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string'],
             'frequency' => ['required', 'in:daily,weekdays,weekly,custom'],

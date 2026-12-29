@@ -107,6 +107,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('/visions/{vision}', [GrowthDashboardController::class, 'updateVision'])->name('visions.update');
 
         Route::get('/mandala', [MandalaController::class, 'index'])->name('mandala');
+        Route::post('/mandala/template', [MandalaController::class, 'applyTemplate'])->name('mandala.template');
+        Route::patch('/mandala/areas/{area}/actions/{index}', [MandalaController::class, 'updateAction'])->whereNumber('index')->name('mandala.actions.update');
         Route::post('/mandala/areas', [MandalaController::class, 'storeArea'])->name('mandala.areas.store');
         Route::put('/mandala/areas/{area}', [MandalaController::class, 'updateArea'])->name('mandala.areas.update');
         Route::delete('/mandala/areas/{area}', [MandalaController::class, 'destroyArea'])->name('mandala.areas.destroy');
