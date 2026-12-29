@@ -140,6 +140,54 @@ class DailyExecutionTest extends TestCase
         $this->patch(route('admin.growth.daily.check-in', DailyPlanItem::latest('id')->first()), $this->data + ['completed' => true])->assertSessionHasErrors('completed');
     }
 
+    public function test_notification_probe_runs_on_next_scheduler_tick_without_modifying_reminders(): void
+    {
+        $url = route('admin.growth.notifications.test');
+        $this->postJson($url)->assertStatus(202)->assertJsonPath('status', 'queued');
+        $this->postJson($url)->assertStatus(429);
+        $this->assertDatabaseCount('notification_logs', 1);
+        $this->artisan('growth:reminders')->assertSuccessful();
+        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.type', 'test')
+            ->assertJsonPath('items.0.status', 'queued')->assertJsonPath('items.0.notify', false);
+        $log = NotificationLog::firstOrFail();
+        $claim = route('admin.growth.notifications.claim', $log);
+        $this->postJson($claim)->assertJsonPath('claimed', false);
+        $this->travel(1)->minute();
+        $this->artisan('growth:reminders')->assertSuccessful();
+        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.status', 'in_app')->assertJsonPath('items.0.notify', true);
+        $this->postJson($claim)->assertJsonPath('claimed', true);
+        $this->postJson($claim)->assertJsonPath('claimed', false);
+        $this->assertDatabaseCount('user_reminders', 0);
+        $this->assertDatabaseCount('progress_logs', 0);
+        $this->actingAs(User::factory()->create());
+        $this->getJson(route('admin.growth.notifications'))->assertJsonCount(0, 'items');
+        $this->postJson($claim)->assertForbidden();
+        $this->postJson($url)->assertStatus(202);
+        $this->travel(7)->minutes();
+        $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.status', 'expired');
+        $this->artisan('growth:reminders')->assertSuccessful();
+        $this->assertDatabaseHas('notification_logs', ['user_id' => auth()->id(), 'push_status' => 'expired']);
+    }
+
+    public function test_notification_probe_uses_push_once_and_reports_provider_failure(): void
+    {
+        $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
+        openssl_pkey_export($key, $pem);
+        config(['services.growth_push.public_key' => 'test', 'services.growth_push.private_key' => base64_encode($pem)]);
+        $this->putJson(route('admin.growth.reminders.subscription'), ['endpoint' => 'https://fcm.googleapis.com/test'])->assertOk();
+        Http::fake(['*' => Http::sequence()->push('', 201)->push('', 403)]);
+        foreach (['accepted', 'failed'] as $status) {
+            $this->postJson(route('admin.growth.notifications.test'))->assertStatus(202);
+            $this->travel(1)->minute();
+            $this->artisan('growth:reminders')->assertSuccessful();
+            $this->artisan('growth:reminders')->assertSuccessful();
+            $this->getJson(route('admin.growth.notifications'))->assertJsonPath('items.0.status', $status)
+                ->assertJsonPath('items.0.notify', $status === 'failed');
+        }
+        Http::assertSentCount(2);
+        $this->assertSame(UserReminder::defaults()['schedules'], UserReminder::firstOrFail()->schedules);
+    }
+
     public function test_push_is_sent_once_and_expired_subscription_is_removed(): void
     {
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);

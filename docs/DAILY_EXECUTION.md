@@ -11,7 +11,7 @@
 
 3. Untuk Web Push, gunakan HTTPS dan PHP OpenSSL. Di SSH privat, jalankan `php artisan growth:push-keys` satu kali. Simpan dua baris hasilnya di `/var/www/synbarra.com/.env`. Jangan masukkan kunci privat ke Git, log CI, atau chat. Jalankan `php artisan config:cache`. Jangan regenerasi kunci saat deploy; browser perlu berlangganan ulang jika kunci berubah.
 4. Buka `/admin/growth/daily`, pilih hari, jam dan zona waktu. Simpan jadwal. Klik lonceng untuk mengizinkan notifikasi. Satu akun mendukung satu endpoint Web Push; aktivasi perangkat baru mengganti endpoint lama. Tanpa VAPID, pusat notifikasi dan notifikasi tab terbuka tetap tersedia.
-5. Uji dengan jadwal English Practice satu menit ke depan. Periksa pusat notifikasi dan notifikasi sistem, lalu ulangi dengan tab tertutup. Perangkat harus mendukung push latar belakang. `accepted` berarti layanan push menerima permintaan, bukan bukti notifikasi terlihat.
+5. Klik lonceng lalu **Tes notifikasi**. Tes dijadwalkan untuk menit berikutnya, tanpa mengubah jadwal rutin. Maksimal satu tes per menit per akun. Jika status tetap menunggu lebih dari satu menit, cek proses cron. Tes yang terlambat lebih dari lima menit kedaluwarsa. `accepted` berarti layanan push menerima permintaan, bukan bukti notifikasi terlihat. Ulangi dengan tab tertutup untuk menguji push latar belakang.
 
 ## Aturan
 

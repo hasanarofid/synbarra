@@ -42,6 +42,19 @@ class ReminderController extends BaseGrowthController
         return response()->json(['enabled' => (bool) $endpoint]);
     }
 
+    public function testNotification(Request $request): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $due = now()->startOfMinute()->addMinute();
+        $log = NotificationLog::firstOrCreate([
+            'user_id' => $userId,
+            'type' => 'test-'.$due->timestamp,
+            'local_date' => $due->copy()->setTimezone(UserReminder::timezoneFor($userId))->toDateString(),
+        ], ['scheduled_at' => $due, 'push_status' => 'queued']);
+
+        return response()->json(['id' => $log->id, 'status' => $log->push_status], 202);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $query = NotificationLog::where('user_id', $request->user()->id);
@@ -52,9 +65,13 @@ class ReminderController extends BaseGrowthController
             'public_key' => config('services.growth_push.private_key') ? config('services.growth_push.public_key') : null,
             'push_enabled' => UserReminder::where('user_id', $request->user()->id)->whereNotNull('subscription')->exists(),
             'items' => $logs->map(fn ($log) => [
-                'id' => $log->id, 'type' => $log->type, 'title' => UserReminder::TYPES[$log->type][0],
-                'time' => $log->created_at->copy()->setTimezone($zone)->format('d/m H:i'), 'read' => (bool) $log->read_at,
-                'notify' => ! $log->read_at && ! $log->notified_at && ! in_array($log->push_status, ['sending', 'accepted']) && $log->created_at->gt(now()->subMinutes(5)),
+                'id' => $log->id, 'type' => $log->isTest() ? 'test' : $log->type,
+                'title' => $log->isTest() ? 'Tes notifikasi' : UserReminder::TYPES[$log->type][0],
+                'time' => $log->scheduled_at->copy()->setTimezone($zone)->format('d/m H:i'), 'read' => (bool) $log->read_at,
+                'status' => $log->push_status === 'queued' && $log->scheduled_at->lt(now()->subMinutes(5)) ? 'expired' : $log->push_status,
+                'browser_claimed' => (bool) $log->notified_at,
+                'notify' => ! $log->read_at && ! $log->notified_at && in_array($log->push_status, [null, 'failed', 'in_app'], true)
+                    && $log->scheduled_at->betweenIncluded(now()->subMinutes(5), now()),
             ]),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -70,8 +87,8 @@ class ReminderController extends BaseGrowthController
     {
         $this->authorizeOwnership($notification);
         $claimed = NotificationLog::whereKey($notification->id)->whereNull('read_at')->whereNull('notified_at')
-            ->where(fn ($q) => $q->whereNull('push_status')->orWhere('push_status', 'failed'))
-            ->where('created_at', '>', now()->subMinutes(5))->update(['notified_at' => now()]);
+            ->where(fn ($q) => $q->whereNull('push_status')->orWhereIn('push_status', ['failed', 'in_app']))
+            ->whereBetween('scheduled_at', [now()->subMinutes(5), now()])->update(['notified_at' => now()]);
         return response()->json(['claimed' => (bool) $claimed]);
     }
 }

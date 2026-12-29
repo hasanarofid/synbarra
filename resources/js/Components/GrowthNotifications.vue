@@ -9,10 +9,32 @@ const browserEnabled = ref(false);
 const inbox = ref({ items: [], unread: 0 });
 const error = ref('');
 const busy = ref(false);
+const testing = ref(false);
+const statusLabels = {
+  queued: 'Menunggu scheduler. Biasanya kurang dari 1 menit.',
+  sending: 'Scheduler berjalan. Mengirim Web Push…',
+  accepted: 'Layanan Web Push menerima pesan. Cek notifikasi perangkat.',
+  in_app: 'Scheduler berjalan. Web Push belum aktif.',
+  failed: 'Scheduler berjalan, tetapi Web Push gagal. Cek izin dan aktifkan ulang.',
+  expired: 'Tes kedaluwarsa. Periksa cron schedule:run.',
+};
 let timer;
+let lastRefresh = 0;
+
+async function testNotification() {
+  testing.value = true;
+  error.value = '';
+  try {
+    await window.axios.post(route('admin.growth.notifications.test'));
+    await refresh();
+  } catch (e) {
+    error.value = e.response?.status === 429 ? 'Tunggu satu menit sebelum tes berikutnya.' : 'Tes gagal dibuat. Muat ulang halaman.';
+  } finally { testing.value = false; }
+}
 
 async function refresh() {
   if (document.hidden) return;
+  lastRefresh = Date.now();
   try {
     inbox.value = (await window.axios.get(route('admin.growth.notifications'))).data;
     browserEnabled.value = window.Notification?.permission === 'granted' && !!localStorage.getItem(`growth-browser-${userId}`);
@@ -71,7 +93,9 @@ async function read(item) {
 
 onMounted(() => {
   refresh();
-  timer = setInterval(refresh, 60000);
+  timer = setInterval(() => {
+    if (Date.now() - lastRefresh >= 60000 || (open.value && inbox.value.items.some(item => ['queued', 'sending'].includes(item.status)))) refresh();
+  }, 5000);
   document.addEventListener('visibilitychange', refresh);
 });
 onUnmounted(() => {
@@ -90,10 +114,17 @@ onUnmounted(() => {
     <button class="my-3 text-sm font-bold text-teal-700 dark:text-teal-300" :disabled="busy" @click="inbox.push_enabled || browserEnabled ? disable() : enable()">
       {{ inbox.push_enabled ? 'Matikan Web Push' : browserEnabled ? 'Matikan notifikasi browser' : inbox.public_key ? 'Aktifkan Web Push' : 'Izinkan notifikasi saat tab terbuka' }}
     </button>
+    <button class="mb-3 block w-full rounded-lg bg-teal-700 p-2 text-sm font-semibold text-white disabled:opacity-50" :disabled="testing" @click="testNotification">
+      {{ testing ? 'Menjadwalkan…' : 'Tes notifikasi' }}
+    </button>
     <p v-if="error" role="alert" class="text-xs text-rose-600">{{ error }}</p>
     <p v-if="!inbox.items.length" class="py-3 text-sm text-slate-500">Belum ada pengingat.</p>
-    <button v-for="item in inbox.items" :key="item.id" class="flex w-full justify-between border-t py-3 text-left text-sm dark:border-slate-700" @click="read(item)">
-      <span :class="item.read ? 'text-slate-500' : 'font-bold'">{{ item.title }}</span><span class="text-xs">{{ item.time }}</span>
+    <button v-for="item in inbox.items" :key="item.id" class="flex w-full justify-between gap-2 border-t py-3 text-left text-sm dark:border-slate-700" :disabled="['queued', 'sending'].includes(item.status)" @click="read(item)">
+      <span :class="item.read ? 'text-slate-500' : 'font-bold'">{{ item.title }}
+        <span v-if="item.type === 'test'" class="mt-1 block text-xs font-normal text-slate-600 dark:text-slate-300" aria-live="polite">
+          {{ statusLabels[item.status] }} {{ item.browser_claimed ? 'Tab browser mengambil notifikasi.' : '' }}
+        </span>
+      </span><span class="whitespace-nowrap text-xs">{{ item.time }}</span>
     </button>
     <Link class="mt-2 block text-sm font-bold text-teal-700 dark:text-teal-300" :href="route('admin.growth.daily')" @click="open = false">Buka Daily Execution</Link>
   </section>

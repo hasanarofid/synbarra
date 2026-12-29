@@ -109,6 +109,7 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
         Route::put('/reminders', [ReminderController::class, 'update'])->name('reminders.update');
         Route::put('/reminders/subscription', [ReminderController::class, 'subscription'])->name('reminders.subscription');
         Route::get('/notifications', [ReminderController::class, 'index'])->name('notifications');
+        Route::post('/notifications/test', [ReminderController::class, 'testNotification'])->middleware('throttle:1,1,growth-test:')->name('notifications.test');
         Route::patch('/notifications/{notification}', [ReminderController::class, 'read'])->name('notifications.read');
         Route::post('/notifications/{notification}/claim', [ReminderController::class, 'claim'])->name('notifications.claim');
         Route::get('/reports', [GrowthDashboardController::class, 'reports'])->name('reports');
