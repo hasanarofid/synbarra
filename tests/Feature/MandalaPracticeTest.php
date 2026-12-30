@@ -31,6 +31,22 @@ class MandalaPracticeTest extends TestCase
             'session_id' => (string) Str::uuid()] + $data;
     }
 
+    public function test_materials_available_before_period_without_changing_progress(): void
+    {
+        $this->travelTo(now('Asia/Jakarta')->setDate(2026, 12, 30));
+        $this->getJson(self::URL)->assertJsonPath('goals.3.enabled', false);
+        foreach (['vocabulary', 'technical', 'interview', 'grammar', 'assessment'] as $key) {
+            $response = $this->getJson(self::URL.'/materials/'.$key)->assertOk()
+                ->assertJsonPath('key', $key)->assertJsonStructure(['items' => [['title', 'task', 'answer', 'clip']]]);
+            $this->assertNotEmpty($response->json('items'));
+            if ($key === 'assessment') {
+                $this->assertSame(['meeting', 'release', 'interview'], array_column($response->json('items'), 'clip'));
+            }
+        }
+        $this->getJson(self::URL.'/materials/unknown')->assertNotFound();
+        $this->assertDatabaseCount('english_practices', 0);
+    }
+
     public function test_daily_sessions_and_dashboard_updates(): void
     {
         $this->getJson(self::URL)->assertOk()->assertJsonCount(8, 'goals')->assertJsonPath('day', '2027-01-01');

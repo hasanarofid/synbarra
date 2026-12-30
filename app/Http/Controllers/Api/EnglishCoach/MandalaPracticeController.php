@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\EnglishCoach;
 
 use App\Http\Controllers\Controller;
 use App\Models\Growth\MandalaArea;
+use App\Services\EnglishCoach\MandalaMaterials;
 use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,14 @@ class MandalaPracticeController extends Controller
             }
         }
         return response()->json(['success' => true, 'day' => $day, 'target' => $area?->annual_target, 'goals' => $items]);
+    }
+
+    public function materials(string $key): JsonResponse
+    {
+        $items = MandalaMaterials::for($key);
+        abort_if($items === null, 404);
+
+        return response()->json(['success' => true, 'key' => $key, 'items' => $items]);
     }
 
     public function store(Request $request, GrowthProgressService $progress): JsonResponse

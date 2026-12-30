@@ -37,6 +37,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('english-coach')->group(function () {
             Route::middleware(CheckAbilities::class . ':mobile:english-coach')->group(function () {
                 Route::get('/mandala', [\App\Http\Controllers\Api\EnglishCoach\MandalaPracticeController::class, 'index']);
+                Route::get('/mandala/materials/{key}', [\App\Http\Controllers\Api\EnglishCoach\MandalaPracticeController::class, 'materials']);
                 Route::post('/mandala', [\App\Http\Controllers\Api\EnglishCoach\MandalaPracticeController::class, 'store']);
             });
             Route::get('/dashboard', [EnglishCoachDashboardController::class, 'index']);
