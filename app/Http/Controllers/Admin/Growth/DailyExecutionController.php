@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Growth\DailyExecution;
 use App\Services\Growth\GrowthProgressService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -44,14 +45,14 @@ class DailyExecutionController extends BaseGrowthController
         ]);
     }
 
-    public function notes(Request $request, DailyExecution $execution): RedirectResponse
+    public function notes(Request $request, DailyExecution $execution): RedirectResponse|JsonResponse
     {
         $data = $request->validate(['date' => ['required', 'date_format:Y-m-d'], 'notes' => ['nullable', 'string', 'max:5000']]);
         $execution->plan($request->user()->id, $data['date'])->update(['notes' => $data['notes'] ?? null]);
-        return back()->with('success', 'Catatan harian tersimpan.');
+        return $request->expectsJson() ? response()->json(['success' => true]) : back()->with('success', 'Catatan harian tersimpan.');
     }
 
-    public function store(Request $request, DailyExecution $execution): RedirectResponse
+    public function store(Request $request, DailyExecution $execution): RedirectResponse|JsonResponse
     {
         $id = $request->user()->id;
         $data = $request->validate([
@@ -74,10 +75,10 @@ class DailyExecutionController extends BaseGrowthController
             $task->update(['priority' => $data['priority'], 'estimated_duration' => $data['estimated_duration']]);
             $execution->attach($plan, $task, $data['mit'], $data['estimated_duration'], $data['priority']);
         });
-        return back();
+        return $request->expectsJson() ? response()->json(['success' => true]) : back();
     }
 
-    public function checkIn(Request $request, DailyPlanItem $item, DailyExecution $execution, GrowthProgressService $progress): RedirectResponse
+    public function checkIn(Request $request, DailyPlanItem $item, DailyExecution $execution, GrowthProgressService $progress): RedirectResponse|JsonResponse
     {
         $this->authorizeOwnership($item->plan);
         $data = $request->validate([
@@ -136,6 +137,6 @@ class DailyExecutionController extends BaseGrowthController
                 $execution->attach($execution->plan($id, $data['reschedule']), $task, $data['mit'], $data['estimated_duration'], $data['priority']);
             }
         });
-        return back();
+        return $request->expectsJson() ? response()->json(['success' => true]) : back();
     }
 }

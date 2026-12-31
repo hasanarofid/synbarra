@@ -153,7 +153,7 @@ class AuthApiController extends Controller
 
         $deviceName = $request->input('device_name') ?? ('synbarra-speak-' . $request->input('platform', 'mobile'));
         $expiresAt = now()->addDays(30);
-        $token = $user->createToken($deviceName, ['mobile:english-coach'], $expiresAt)->plainTextToken;
+        $token = $user->createToken($deviceName, ['mobile:english-coach', 'mobile:mandala'], $expiresAt)->plainTextToken;
 
         return response()->json([
             'success' => true,

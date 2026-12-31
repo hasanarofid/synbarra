@@ -15,6 +15,8 @@
 
 ## Aturan
 
+- **Android tanpa Firebase:** buka lonceng di Mandala, pilih **Tes notifikasi & suara**, izinkan notifikasi, lalu aktifkan rutinitas dan simpan jadwal. Pengingat lokal memakai waktu perangkat, tidak mengikuti jadwal web, dan tidak membutuhkan koneksi setelah disimpan. Android bisa menunda pengiriman saat hemat baterai. Keluar dari akun membatalkan pengingat. Jika suara tidak terdengar, periksa volume notifikasi, Jangan Ganggu dan kategori **Mandala · Happy Bells**. Android menyimpan pengaturan suara per kategori.
+- **Dashboard web:** tombol Tes suara dan pengingat tab aktif memakai `/sounds/happy_bells.wav`. Web Push latar belakang tetap memakai suara sistem. Aktifkan salah satu jadwal jika tidak ingin menerima pengingat ganda.
 - **Suara pengingat** disimpan per akun di browser. Klik **Tes suara** untuk mendengar nada tanpa scheduler. Setelah memuat ulang, klik halaman untuk mengizinkan audio. Nada khusus hanya berjalan saat halaman Personal Growth terlihat; Web Push di latar belakang mengikuti suara sistem dan mode Jangan Ganggu. Saat tab aktif, suara sistem Web Push juga bisa terdengar.
 
 - Pengingat default nonaktif. Satu pengingat per jenis per hari lokal, toleransi keterlambatan scheduler 5 menit. Morning Planning dilewati bila rencana sudah berisi tugas. Weekly Review dilewati bila review minggu itu sudah tersimpan.

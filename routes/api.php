@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\EnglishCoach\DashboardController as EnglishCoachDas
 use App\Http\Controllers\Api\EnglishCoach\LearningPathController;
 use App\Http\Controllers\Api\EnglishCoach\ProfileController as EnglishCoachProfileController;
 use App\Http\Controllers\Api\ProductApiController;
+use App\Http\Controllers\Api\MandalaController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
@@ -33,6 +34,15 @@ Route::prefix('v1')->group(function () {
         Route::get('/auth/me', [AuthApiController::class, 'me']);
         Route::get('/me', [AuthApiController::class, 'me']);
         Route::post('/auth/logout', [AuthApiController::class, 'logout']);
+
+        Route::prefix('mandala')->middleware(CheckAbilities::class . ':mobile:mandala')->group(function () {
+            Route::get('/', [MandalaController::class, 'show']);
+            Route::post('/items', [\App\Http\Controllers\Admin\Growth\DailyExecutionController::class, 'store']);
+            Route::patch('/items/{item}', [\App\Http\Controllers\Admin\Growth\DailyExecutionController::class, 'checkIn']);
+            Route::put('/notes', [\App\Http\Controllers\Admin\Growth\DailyExecutionController::class, 'notes']);
+            Route::put('/goals/{goal}', [MandalaController::class, 'progress']);
+            Route::put('/review', [MandalaController::class, 'review']);
+        });
 
         Route::prefix('english-coach')->group(function () {
             Route::middleware(CheckAbilities::class . ':mobile:english-coach')->group(function () {
