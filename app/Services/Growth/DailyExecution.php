@@ -9,6 +9,7 @@ use App\Models\Growth\ProgressLog;
 use App\Models\Growth\Task;
 use App\Models\Growth\UserReminder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DailyExecution
@@ -89,10 +90,14 @@ class DailyExecution
             ->whereBetween('log_date', [$from->toDateString(), min($today, $end->toDateString())])
             ->whereHas('habit', fn ($q) => $q->where('user_id', $userId)->where(fn ($q) => $q->where('name', 'like', '%English%')
                 ->orWhereHas('mandalaArea', fn ($q) => $q->where('slug', 'english-mastery'))))->get()->groupBy(fn ($log) => $log->log_date->toDateString());
+        $practiceSeconds = DB::table('english_practices')->where('user_id', $userId)
+            ->whereBetween('day', [$from->toDateString(), min($today, $end->toDateString())])
+            ->selectRaw('day, SUM(seconds) as total_seconds')->groupBy('day')->pluck('total_seconds', 'day');
         foreach ($days as $day) {
             if ($day['date'] > $today) continue;
             $tasks = $plans->get($day['date'])?->items->filter(fn ($item) => $item->task?->goal?->mandalaArea?->slug === 'english-mastery')->sum('actual_duration') ?? 0;
-            $minutes += max($tasks, $habitMinutes->get($day['date'])?->sum('actual_duration') ?? 0);
+            $minutes += max($tasks, $habitMinutes->get($day['date'])?->sum('actual_duration') ?? 0,
+                intdiv((int) $practiceSeconds->get($day['date'], 0), 60));
         }
         $changes = ProgressLog::where('user_id', $userId)->whereHas('goal', fn ($q) => $q->where('user_id', $userId))
             ->where('logged_at', '>=', $from->copy()->utc())->where('logged_at', '<', $end->copy()->addDay()->utc())

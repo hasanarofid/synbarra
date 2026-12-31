@@ -66,6 +66,24 @@ class MandalaPracticeTest extends TestCase
         $this->postJson(self::URL, $this->practice('Daily Speaking', ['seconds' => 1200]))->assertOk()->assertJsonPath('goals.1.value', 2);
     }
 
+    public function test_weekly_review_counts_audio_once_per_day_alongside_checklists(): void
+    {
+        $url = '/api/v1/mandala';
+        $date = now('Asia/Jakarta')->toDateString();
+        $this->postJson(self::URL, $this->practice('Daily Listening', ['seconds' => 610]))->assertOk();
+        $this->postJson(self::URL, $this->practice('Daily Speaking', ['seconds' => 590]))->assertOk();
+        $this->getJson($url)->assertJsonPath('week.english_minutes', 20);
+        $task = ['date' => $date, 'mit' => false, 'priority' => 'medium', 'estimated_duration' => 20,
+            'goal_id' => Goal::where('title', 'Daily Listening')->firstOrFail()->id, 'title' => 'Latihan audio'];
+        $this->postJson($url.'/items', $task)->assertOk();
+        $item = $this->getJson($url)->json('items.0.id');
+        $this->patchJson($url.'/items/'.$item, $task + ['completed' => true, 'actual_duration' => 20])->assertOk();
+        $this->getJson($url)->assertJsonPath('week.english_minutes', 20);
+        $this->travel(1)->day();
+        $this->postJson(self::URL, $this->practice('Shadowing Practice', ['seconds' => 900]))->assertOk();
+        $this->getJson($url)->assertJsonPath('week.english_minutes', 35);
+    }
+
     public function test_listening_precision_and_manual_baseline(): void
     {
         Goal::where('title', 'Daily Listening')->update(['current_value' => 5]);
